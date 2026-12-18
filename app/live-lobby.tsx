@@ -30,8 +30,18 @@ const date = (n: number) =>
   });
 const day = (n: number) => new Date(n).toLocaleDateString("sv-SE");
 const message = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
-const tabs = ["Discover", "Sessions", "Friends", "Teams", "Rankings", "Passport", "Profile"];
-const icons = ["compass", "calendar", "friends", "capacity-users", "trophy", "ticket", "profile"];
+import { LobbyNav, DiscoverTop } from "./lobby-shell";
+import { CropInput } from "./crop-input";
+function icon(name: string, size = 14) {
+  return <img src={"/lobby/ui/" + name + ".svg"} width={size} height={size} alt="" />;
+}
+function portrait(profile: { photo?: string; name: string }) {
+  return profile.photo ? (
+    <img className="member-portrait" src={profile.photo} alt="" />
+  ) : (
+    <span className="member-portrait">{profile.name.slice(0, 1).toUpperCase()}</span>
+  );
+}
 function go(page: string, id = "") {
   window.location.hash = page + (id ? "/" + id : "");
 }
@@ -242,74 +252,86 @@ export function LiveLobby({ user, layout, onExit }: Props) {
           </>
         );
       default:
-        return <Browse {...shared} mine={label === "Sessions"} />;
+        return <Browse {...shared} web={layout === "web"} mine={label === "Sessions"} />;
     }
   }
+  const web = layout === "web";
+  const discover = me && !award && label === "Discover";
+  const navigate = (name: string) => {
+    setClaimed(undefined);
+    window.scrollTo(0, 0);
+    go(name);
+  };
+  const bell = (
+    <button
+      className="text-button discover-bell"
+      aria-label={"Inbox, " + unread + " unread"}
+      onClick={() => navigate("Inbox")}
+    >
+      {icon("bell", 24)}
+      {unread > 0 && <b>{unread}</b>}
+    </button>
+  );
+  const active =
+    group === "Sessions" || ["NewSession", "Session"].includes(label) ? "My sessions" : group;
+  if (!me)
+    return (
+      <div className="live" data-mode={layout}>
+        <div className="stack live-main">
+          {error && <p role="alert">{error}</p>}
+          {content()}
+        </div>
+      </div>
+    );
   return (
-    <div className="live" data-mode={layout}>
-      <header className="live-header">
-        <button
-          className="live-wordmark"
-          onClick={() => {
-            setClaimed(undefined);
-            go("Discover");
-          }}
-        >
+    <div className="prototype signed-shell">
+      <header className="prototype-header" data-screen={discover ? "Discover" : label}>
+        <button className="lobby-wordmark" onClick={() => navigate("Discover")}>
           Lobby
         </button>
-        {me && (
-          <button
-            onClick={() => {
-              setClaimed(undefined);
-              go("Inbox");
-            }}
-          >
-            Inbox{unread ? " · " + unread : ""}
-          </button>
-        )}
+        {bell}
       </header>
-      {me && (
-        <nav aria-label="Main navigation">
-          {tabs.map((tab, i) => (
-            <button
-              data-secondary={tab === "Teams" || tab === "Passport"}
-              data-active={group === tab}
-              key={tab}
-              aria-current={tab === label ? "page" : undefined}
-              onClick={() => {
-                setClaimed(undefined);
-                go(tab);
-              }}
-            >
-              <img alt="" width="20" height="20" src={"/lobby/ui/" + icons[i] + ".svg"} />
-              {tab}
-            </button>
-          ))}
-        </nav>
-      )}
-      {me && !award && subTabs.length > 0 && (
-        <div className="live-subtabs">
-          {subTabs.map((tab) => (
-            <button key={tab} aria-pressed={label === tab} onClick={() => go(tab)}>
-              {tab}
-            </button>
-          ))}
-        </div>
-      )}
-      {state && offline && (
-        <p role="status" className="panel">
-          Sync paused. {offline}
-        </p>
-      )}
-      {error && (
-        <div role="alert" className="live-error row">
-          <span>{error}</span>
-          <button onClick={() => setError("")}>Dismiss</button>
-        </div>
-      )}
-      <main key={route} className="stack live-main">
-        {content()}
+      <main key={route} className="prototype-main" data-screen={discover ? "Discover" : "Signed"}>
+        {offline && <p role="status">Sync paused. {offline}</p>}
+        {error && (
+          <div role="alert" className="live-error">
+            <span>{error}</span>
+            <button onClick={() => setError("")}>Dismiss</button>
+          </div>
+        )}
+        {discover ? (
+          content()
+        ) : (
+          <div className="live" data-mode={layout}>
+            {!award && subTabs.length > 0 && (
+              <div className="live-subtabs">
+                {subTabs.map((tab) => (
+                  <button key={tab} aria-pressed={label === tab} onClick={() => navigate(tab)}>
+                    {tab}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="stack live-main">{content()}</div>
+          </div>
+        )}
       </main>
+      <LobbyNav
+        active={active}
+        select={(tab) => navigate(tab === "My sessions" ? "Sessions" : tab)}
+        create={() => navigate("NewSession")}
+        account={
+          web && (
+            <button type="button" className="web-account" onClick={() => navigate("Profile")}>
+              {portrait(me)}
+              <span>
+                <strong>{me.name}</strong>
+                <small>{me.region}</small>
+              </span>
+            </button>
+          )
+        }
+      />
     </div>
   );
 }
@@ -339,23 +361,27 @@ function Cards({ state, list }: { state: LiveState; list: LiveSession[] }) {
 }
 const count = (s: LiveSession) => s.rsvps.filter((r) => r.status === "going").length / s.teamSize;
 const fold = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-function Browse({ state, uid, mine }: LiveProps & { mine: boolean }) {
+function Browse({ state, uid, mine, web }: LiveProps & { mine: boolean; web: boolean }) {
   const [q, query] = useState(""),
     [when, setWhen] = useState(""),
     [game, choose] = useState(""),
     [place, location] = useState("");
   const [past, showPast] = useState(false);
+  const [expanded, expand] = useState(false);
+  const [allClubs, expandClubs] = useState(false);
+  const [filters, toggleFilters] = useState(false);
+  const format = game === "Online" || game === "In-person";
   const clubs = state.clubs.filter(
     (c) =>
-      (!game || c.games.includes(game)) &&
+      (!game || format || c.games.includes(game)) &&
       fold([c.name, c.location, ...c.games].join(" ")).includes(fold(q)) &&
       fold(c.location).includes(fold(place)),
   );
   const list = state.sessions
     .filter(
       (s) =>
-        (past ? s.end <= Date.now() : s.end > Date.now()) &&
-        (!game || s.game === game) &&
+        (mine || (past ? s.end <= Date.now() : s.end > Date.now())) &&
+        (!game || (format ? s.online === (game === "Online") : s.game === game)) &&
         (!when || day(s.start) === when) &&
         (!mine || isOrganizer(state, uid, s) || s.rsvps.some((r) => r.userId === uid)) &&
         (s.online || fold(s.venue).includes(fold(place))) &&
@@ -370,62 +396,418 @@ function Browse({ state, uid, mine }: LiveProps & { mine: boolean }) {
         ).includes(fold(q)),
     )
     .sort((a, b) => (past ? b.start - a.start : a.start - b.start));
+  if (!mine) {
+    const me = state.profiles[uid];
+    const next = state.sessions
+      .filter((s) => s.end > Date.now() && s.rsvps.some((r) => r.status === "going" && r.userId === uid))
+      .sort((a, b) => a.start - b.start)[0];
+    const unread = state.notifications.filter((n) => !n.read).length;
+    const filtered = Boolean(q || place || when || game || past);
+    const limit = web ? 4 : 2;
+    return (
+      <>
+        {!web && <h1 className="visually-hidden">Discover</h1>}
+        <DiscoverTop
+          web={web}
+          region={me.region}
+          query={q}
+          onQuery={query}
+          game={game || "All games"}
+          onGame={(g) => choose(g === "All games" ? "" : g)}
+          actions={
+            <div className="web-discover-actions">
+              <button
+                className="discover-bell"
+                aria-label={"Inbox, " + unread + " unread"}
+                onClick={() => go("Inbox")}
+              >
+                {icon("bell", 24)}
+                {unread > 0 && <b>{unread}</b>}
+              </button>
+              <button aria-label="Open profile" onClick={() => go("Profile")}>
+                {portrait(me)}
+              </button>
+            </div>
+          }
+        />
+        <div className="discover-columns">
+          <div className="discover-section">
+            <div className="section-heading">
+              <h2>{past ? "Past sessions" : "Sessions near you"}</h2>
+              <div className="browse-tools">
+                <button
+                  aria-label="Filter sessions"
+                  className="text-button"
+                  aria-expanded={filters}
+                  onClick={() => toggleFilters(!filters)}
+                >
+                  {icon("sliders", 18)}
+                </button>
+                {list.length > limit && (
+                  <button className="text-button" onClick={() => expand(!expanded)}>
+                    {expanded ? "See fewer" : "See all"}
+                  </button>
+                )}
+              </div>
+            </div>
+            {filters && (
+              <div className="browse-filters">
+                <input
+                  aria-label="Location"
+                  placeholder="Location"
+                  value={place}
+                  onChange={(e) => location(e.target.value)}
+                />
+                <input
+                  type="date"
+                  aria-label="Date"
+                  value={when}
+                  onChange={(e) => setWhen(e.target.value)}
+                />
+                <button className="text-button" onClick={() => showPast(!past)}>
+                  {past ? "Upcoming" : "Past"}
+                </button>
+              </div>
+            )}
+            <div className="discover-cards" data-expanded="true">
+              {(expanded ? list : list.slice(0, limit)).map((s) => (
+                <button key={s.id} className="session-card" onClick={() => go("Session", s.id)}>
+                  <img
+                    src={"/lobby/" + gameArt[s.game]}
+                    alt={gameLabel(s.game)}
+                    width={52}
+                    height={52}
+                  />
+                  <div className="session-card-copy">
+                    <span className="session-badge">{s.online ? "Online" : "In-person"}</span>
+                    <strong>{s.name}</strong>
+                    <span>
+                      {icon("calendar")}
+                      {date(s.start)}
+                    </span>
+                    <span>
+                      {icon("pin")}
+                      {state.clubs.find((c) => c.id === s.clubId)?.name} · {s.venue}
+                    </span>
+                    <span className="session-attendance">
+                      {icon("friends")}
+                      {count(s)}/{s.capacity} {s.teamSize > 1 ? "teams" : "going"}
+                    </span>
+                  </div>
+                </button>
+              ))}
+              {!list.length && (
+                <div className="browse-empty">
+                  {icon("calendar", 24)}
+                  <div>
+                    <strong>{filtered ? "No matching sessions" : "No upcoming sessions"}</strong>
+                    <p>
+                      {filtered
+                        ? "Try another game, location or date."
+                        : "Sessions will appear here when a community publishes one."}
+                    </p>
+                  </div>
+                  {filtered ? (
+                    <button
+                      className="secondary"
+                      onClick={() => {
+                        query("");
+                        choose("");
+                        location("");
+                        setWhen("");
+                        showPast(false);
+                      }}
+                    >
+                      Clear filters
+                    </button>
+                  ) : (
+                    !web && (
+                      <button className="primary" onClick={() => go("NewSession")}>
+                        Create session
+                      </button>
+                    )
+                  )}
+                </div>
+              )}
+            </div>
+            <div className="section-heading">
+              <h2>Communities to join</h2>
+              <div className="browse-tools">
+                {clubs.length > limit && (
+                  <button className="text-button" onClick={() => expandClubs(!allClubs)}>
+                    {allClubs ? "See fewer" : "See all"}
+                  </button>
+                )}
+                <button className="text-button" onClick={() => go("NewClub")}>
+                  New community
+                </button>
+              </div>
+            </div>
+            <div className="discover-clubs">
+              {(allClubs ? clubs : clubs.slice(0, limit)).map((c) => (
+                <div className="community-row" key={c.id}>
+                  <span className="community-art">
+                    <img src={c.logo || "/lobby/" + gameBanners[c.games[0]]} alt="" />
+                  </span>
+                  <span>
+                    <strong>{c.name}</strong>
+                    <small>
+                      {c.games.slice(0, 2).map(gameLabel).join(", ")} · {c.members.length}{" "}
+                      {c.members.length === 1 ? "member" : "members"}
+                    </small>
+                  </span>
+                  <button className="secondary" onClick={() => go("Club", c.id)}>
+                    {c.members.includes(uid) ? "View" : "Join"}
+                  </button>
+                </div>
+              ))}
+              {!clubs.length && (
+                <div className="browse-empty">
+                  {icon("friends", 24)}
+                  <div>
+                    <strong>
+                      {state.clubs.length ? "No matching communities" : "Start a community"}
+                    </strong>
+                    <p>
+                      {state.clubs.length
+                        ? "Try another search."
+                        : "Bring your players together and host your first session."}
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+            {!web && list.length > 0 && (
+              <button className="primary" onClick={() => go("NewSession")}>
+                Create session
+              </button>
+            )}
+          </div>
+          <aside className="discover-aside">
+            <div className="session-card">
+              <small>Your next session</small>
+              <strong>{next?.name || "No session booked"}</strong>
+              <p>
+                {next
+                  ? date(next.start) + " · " + next.venue
+                  : "Your next confirmed RSVP will appear here."}
+              </p>
+              {next && (
+                <button className="primary" onClick={() => go("Session", next.id)}>
+                  View session
+                </button>
+              )}
+            </div>
+            <section className="web-card web-activity web-activity-compact">
+              <div className="section-heading">
+                <h3>Activity</h3>
+                <button className="text-button" onClick={() => go("Inbox")}>
+                  See all
+                </button>
+              </div>
+              {state.notifications.slice(0, 4).map((n) => (
+                <div key={n.id} className="web-activity-item">
+                  {icon("bell", 18)}
+                  <div>
+                    <strong>{n.text}</strong>
+                    <small>{date(n.at)}</small>
+                  </div>
+                </div>
+              ))}
+              {!state.notifications.length && <p>No recent activity.</p>}
+            </section>
+          </aside>
+        </div>
+      </>
+    );
+  }
+  const now = Date.now();
+  const current = list.filter((s) => s.end > now);
+  const hosting = current.filter((s) => isOrganizer(state, uid, s));
+  const attending = current.filter((s) => s.rsvps.some((r) => r.userId === uid));
+  const previous = list.filter((s) => s.end <= now).reverse();
+  const joined = clubs.filter((c) => c.members.includes(uid));
+  const scan = list.filter(
+    (s) =>
+      s.stamp &&
+      s.start <= now &&
+      now < s.end + 7200000 &&
+      s.rsvps.some((r) => r.userId === uid && r.status === "going") &&
+      !state.competition?.stamps.some((x) => x.sessionId === s.id && x.userId === uid),
+  );
+  const jump = (s: LiveSession, target: string) => go("Session", s.id + "/" + target);
   return (
-    <>
-      <div className="row">
-        <h1>{mine ? "My sessions" : "Discover"}</h1>
-        <button onClick={() => go("NewClub")}>New community</button>
-        <button className="primary" onClick={() => go("NewSession")}>
-          Create session
+    <section className="social-screen session-list">
+      <div className="section-heading">
+        <h1>Sessions</h1>
+        <div className="browse-tools">
+          <button
+            aria-label="Filter sessions"
+            aria-expanded={filters}
+            onClick={() => toggleFilters(!filters)}
+            className="social-plain"
+          >
+            {icon("sliders", 20)}
+          </button>
+          {!web && (
+            <button className="primary" onClick={() => go("NewSession")}>
+              New session
+            </button>
+          )}
+        </div>
+      </div>
+      {filters && (
+        <>
+          <div className="live-search">
+            <input
+              aria-label="Search"
+              type="search"
+              value={q}
+              onChange={(e) => query(e.target.value)}
+              placeholder="Search games, communities, sessions"
+            />
+            <input
+              aria-label="Location"
+              placeholder="Location"
+              value={place}
+              onChange={(e) => location(e.target.value)}
+            />
+            <input
+              aria-label="Date"
+              type="date"
+              value={when}
+              onChange={(e) => setWhen(e.target.value)}
+            />
+          </div>
+          <div className="filter-strip">
+            {["", ...games].map((g) => (
+              <button key={g} aria-pressed={game === g} onClick={() => choose(g)}>
+                {gameLabel(g) || "All games"}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      <div className="social-scan-banner">
+        {icon("viewfinder", 36)}
+        <span>
+          <strong>At an event?</strong>
+          <small>
+            {scan.length ? "Scan the QR to collect your stamp" : "Join a session to collect a stamp"}
+          </small>
+        </span>
+        <button
+          className="primary social-button"
+          onClick={() =>
+            scan.length === 1 ? jump(scan[0], "stamp") : scan.length ? expand(!expanded) : go("Discover")
+          }
+        >
+          {scan.length ? "Scan" : "Discover"}
         </button>
       </div>
-      <div className="live-search">
-        <input
-          aria-label="Search"
-          type="search"
-          value={q}
-          onChange={(e) => query(e.target.value)}
-          placeholder="Search games, communities, sessions"
-        />
-        <input
-          aria-label="Location"
-          placeholder="Location"
-          value={place}
-          onChange={(e) => location(e.target.value)}
-        />
-        <input aria-label="Date" type="date" value={when} onChange={(e) => setWhen(e.target.value)} />
-      </div>
-      <div className="filter-strip">
-        {["", ...games].map((g) => (
-          <button key={g} aria-pressed={game === g} onClick={() => choose(g)}>
-            {gameLabel(g) || "All games"}
+      {expanded &&
+        scan.length > 1 &&
+        scan.map((s) => (
+          <button key={s.id} onClick={() => jump(s, "stamp")}>
+            {s.name}
           </button>
         ))}
+      <h2>Hosting</h2>
+      {!hosting.length && <p>No upcoming sessions to manage.</p>}
+      {hosting.map((s) => (
+        <section key={s.id} className="social-surface">
+          <button className="social-plain social-hosting-title" onClick={() => go("Session", s.id)}>
+            <strong>{s.name}</strong>
+            {day(now) === day(s.start) && <span className="social-badge gold">Today</span>}
+          </button>
+          <small>
+            {date(s.start)} · {s.venue} · {count(s)}/{s.capacity} {s.teamSize > 1 ? "teams" : "going"}
+          </small>
+          <div className="host-actions">
+            <button onClick={() => jump(s, "checkin")}>Check-in</button>
+            {!s.online && <button onClick={() => jump(s, "stations")}>Stations</button>}
+            {s.stamp && <button onClick={() => jump(s, "stamp")}>Stamp QR</button>}
+          </div>
+        </section>
+      ))}
+      <h2>Going</h2>
+      {!attending.length && <p>No upcoming RSVPs.</p>}
+      {attending.map((s) => (
+        <button
+          key={s.id}
+          className="social-plain social-going-card"
+          onClick={() => go("Session", s.id)}
+        >
+          <img
+            width="84"
+            height="84"
+            className="session-thumb"
+            src={"/lobby/" + gameArt[s.game]}
+            alt=""
+          />
+          <span className="social-card-text">
+            <span className="social-badge">
+              {s.rsvps.find((r) => r.userId === uid)?.status === "waitlist"
+                ? "Waitlisted"
+                : s.online
+                  ? "Online"
+                  : "In-person"}
+            </span>
+            <strong>{s.name}</strong>
+            <small>
+              {icon("calendar")}
+              {date(s.start)}
+            </small>
+            <small>
+              {icon("pin")}
+              {s.venue}
+            </small>
+            <small>
+              {icon("friends")}
+              {count(s)}/{s.capacity} {s.teamSize > 1 ? "teams" : "going"}
+            </small>
+          </span>
+        </button>
+      ))}
+      <h2>Past</h2>
+      {!previous.length && <p>No past sessions yet.</p>}
+      {previous.map((s) => (
+        <button key={s.id} className="social-plain social-row" onClick={() => go("Session", s.id)}>
+          <span className="social-person-copy">
+            <strong>{s.name}</strong>
+            <small>
+              {date(s.start)} · {gameLabel(s.game)}
+            </small>
+          </span>
+          {icon("chevron", 18)}
+        </button>
+      ))}
+      <div className="section-heading">
+        <h2>My communities</h2>
+        <button className="text-button" onClick={() => go("NewClub")}>
+          New community
+        </button>
       </div>
-      <div className="row">
-        <h2>{past ? "Past sessions" : "Upcoming sessions"}</h2>
-        <button onClick={() => showPast(!past)}>{past ? "Upcoming" : "Past"}</button>
-      </div>
-      <Cards state={state} list={list} />
-      <h2>{mine ? "My communities" : "Communities"}</h2>
-      <div className="live-cards">
-        {clubs
-          .filter((c) => !mine || c.members.includes(uid))
-          .map((c) => (
-            <button className="live-event" key={c.id} onClick={() => go("Club", c.id)}>
-              <img src={c.logo || "/lobby/" + gameBanners[c.games[0]]} alt="" />
-              <span>
-                <strong>{c.name}</strong>
-                <small>
-                  {c.location} · {c.members.length} members
-                </small>
-                {c.games.map(gameLabel).join(", ")}
-              </span>
-            </button>
-          ))}
-      </div>
-      {!clubs.length && <p>No matching communities. Create one to host your first session.</p>}
-    </>
+      {!joined.length && <p>No matching communities.</p>}
+      {joined.map((c) => (
+        <button className="social-plain social-row" key={c.id} onClick={() => go("Club", c.id)}>
+          <img
+            className="session-thumb"
+            src={c.logo || "/lobby/" + gameBanners[c.games[0]]}
+            width={48}
+            height={48}
+            alt=""
+          />
+          <span className="social-person-copy">
+            <strong>{c.name}</strong>
+            <small>
+              {c.location} · {c.members.length} {c.members.length === 1 ? "member" : "members"}
+            </small>
+          </span>
+          {icon("chevron", 18)}
+        </button>
+      ))}
+    </section>
   );
 }
 
@@ -472,7 +854,7 @@ function CreateClub({ send, busy }: LiveProps) {
       </label>
       <label>
         Logo
-        <input name="logo" type="file" accept="image/jpeg,image/png" />
+        <CropInput name="logo" />
       </label>
       <fieldset>
         <legend>Games · choose at least one</legend>
@@ -770,8 +1152,8 @@ function CreateSession({ state, uid, clubId, send, busy }: LiveProps & { clubId:
       </label>
       {stamp && (
         <label>
-          Custom stamp · optional square JPG or PNG, 512px minimum
-          <input name="art" type="file" accept="image/png,image/jpeg" />
+          Custom stamp · optional JPG or PNG, at least 512px on each side
+          <CropInput name="art" />
         </label>
       )}
       {error && <p role="alert">{error}</p>}
@@ -789,8 +1171,25 @@ function Detail(props: LiveProps & { session: LiveSession }) {
   const mine = s.rsvps.find((r) => r.userId === uid);
   const [pledge, offer] = useState(false);
   const [share, shared] = useState("");
+  useEffect(() => {
+    const target = window.location.hash.split("/")[2];
+    if (!["checkin", "stations", "stamp"].includes(target)) return;
+    const el = document.getElementById("tool-" + target);
+    if (el instanceof HTMLDetailsElement) el.open = true;
+    el?.scrollIntoView({ block: "center" });
+  }, []);
   return (
     <>
+      <div className="event-path">
+        <button className="text-button" onClick={() => go("Discover")}>
+          Discover
+        </button>{" "}
+        /{" "}
+        <button className="text-button" onClick={() => go("Club", s.clubId)}>
+          {club?.name}
+        </button>{" "}
+        / <strong>{s.name}</strong>
+      </div>
       <img className="live-banner" src={"/lobby/" + gameBanners[s.game]} alt="" />
       <div className="row">
         <h1>{s.name}</h1>

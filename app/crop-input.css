@@ -1,0 +1,69 @@
+.crop-editor {
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 18px;
+  margin: auto;
+  width: min(420px, 94vw);
+  max-height: 94dvh;
+  overscroll-behavior: contain;
+}
+.crop-editor::backdrop {
+  background: #000b;
+}
+.crop-editor h2 {
+  font-size: 22px;
+  margin: 0;
+}
+.crop-editor p {
+  margin: 8px 0 14px;
+  font-size: 14px;
+}
+.crop-editor canvas {
+  display: block;
+  touch-action: none;
+  cursor: grab;
+  width: min(100%, 44dvh);
+  height: auto;
+  margin: 0 auto 12px;
+  background: var(--background);
+  border-radius: 4px;
+}
+.crop-editor canvas:active {
+  cursor: grabbing;
+}
+.crop-editor label {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 90px minmax(0, 1fr);
+  font-size: 14px;
+}
+.crop-editor input {
+  accent-color: var(--primary);
+  min-width: 0;
+  height: 36px;
+}
+.crop-editor footer {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+}
+.crop-editor button {
+  flex: auto;
+  background: transparent;
+  color: inherit;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.crop-editor button:last-child {
+  background: var(--primary);
+  color: var(--background);
+  border: none;
+}
+.crop-editor button:disabled {
+  opacity: 0.5;
+}

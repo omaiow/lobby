@@ -1,0 +1,85 @@
+.live .ls-social {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.live .ls-social .web-heading {
+  flex-wrap: wrap;
+}
+.live .ls-social .web-heading h1 {
+  font-size: clamp(26px, 2.25vw, 36px);
+}
+.live .ls-social p {
+  color: var(--muted);
+}
+.live .ls-social h3 {
+  font-size: 17px;
+}
+.live .ls-social .web-card {
+  min-width: 0;
+}
+.live .ls-social .web-heading-actions .prototype-search input {
+  min-height: 38px;
+  border: none;
+  background: transparent;
+  padding: 0;
+}
+.live .ls-social .ls-player {
+  gap: 8px;
+}
+.live .ls-social button.web-person-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  padding: 4px 0;
+  background: transparent;
+  flex: 1 1 130px;
+  min-width: 0;
+  text-align: left;
+}
+.live .ls-social button.web-person-row:hover strong {
+  color: var(--primary);
+}
+.ls-social .web-person-row img,
+.ls-initial {
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.ls-initial {
+  display: grid;
+  place-items: center;
+  min-width: 36px;
+  height: 36px;
+  background: var(--background);
+  font-size: 13px;
+  color: var(--primary);
+}
+.live .ls-social .web-person-row small {
+  font-size: 12px;
+  font-weight: 400;
+}
+.live .ls-player button:not(.web-person-row) {
+  min-height: 32px;
+  padding: 5px 10px;
+  font-size: 12px;
+}
+.ls-team-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  align-items: start;
+  gap: 16px;
+}
+.ls-team-cards:empty {
+  display: none;
+}
+[data-layout="mobile"] .ls-social .web-social-columns {
+  grid-template-columns: minmax(0, 1fr);
+}
+[data-layout="mobile"] .ls-social .web-heading-actions {
+  width: 100%;
+  justify-content: start;
+}
+[data-layout="mobile"] .ls-social .web-heading-actions .prototype-search {
+  width: 100%;
+}

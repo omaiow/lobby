@@ -2,7 +2,9 @@
 
 import { useState, type FormEvent } from "react";
 import { games, gameArt, gameLabel } from "./catalog";
+import "./live-profile.css";
 import { Stamp } from "./stamp";
+import { CropInput } from "./crop-input";
 import { uploadImage } from "./auth-upload";
 import type { LiveProps, LiveState, Profile } from "./live-types";
 
@@ -112,7 +114,7 @@ function ProfileForm({
       </label>
       <label>
         Profile photo · JPG or PNG up to 5 MB
-        <input name="photo" type="file" accept="image/png,image/jpeg" />
+        <CropInput name="photo" />
       </label>
       <strong>Choose your main games</strong>
       <div className="row" style={{ flexWrap: "wrap" }}>
@@ -173,7 +175,7 @@ export function LivePassport({ state, uid, userId = uid, openSession }: Props) {
   ]);
   const visible = stamps.filter((s) => !filter || sessions.get(s.sessionId)?.game === filter);
   return (
-    <section className="stack">
+    <section className="stack signed-passport">
       <div className="row">
         <h2>
           Passport · {stamps.length} {stamps.length === 1 ? "stamp" : "stamps"}
@@ -200,10 +202,7 @@ export function LivePassport({ state, uid, userId = uid, openSession }: Props) {
             : "No stamps collected yet."}
         </p>
       )}
-      <div
-        className="passport-stamps me-passport"
-        style={{ gridTemplateColumns: "repeat(auto-fill, 96px)", gap: 12 }}
-      >
+      <div className="passport-stamps me-passport">
         {upcoming
           .filter((s) => !filter || s.game === filter)
           .map((s) => (
@@ -299,87 +298,107 @@ export function LiveProfile(props: Props) {
   const contacts = friends(state, userId);
   const mine = new Set(friends(state, uid));
   return (
-    <div className="stack">
-      <section className="panel stack">
-        <div className="row">
-          <Portrait player={p} />
-          <div>
-            <h2>{p.name}</h2>
-            <p className="muted">
-              {p.region} · {contacts.length} friends
-              {!own && " · " + contacts.filter((id) => mine.has(id)).length + " mutual"}
-            </p>
+    <div className="stack signed-profile">
+      <section className="web-card web-profile-header">
+        <Portrait player={p} />
+        <div className="web-identity">
+          <h1>{p.name}</h1>
+          <p className="muted">
+            {p.region} ? {contacts.length} friends
+            {!own && " ? " + contacts.filter((id) => mine.has(id)).length + " mutual"}
+          </p>
+          <div className="signed-games">
+            {p.games.map((g) => (
+              <span className="web-badge" key={g}>
+                {gameLabel(g)}
+                {p.handles[g] && " ? " + p.handles[g]}
+              </span>
+            ))}
           </div>
         </div>
-        <p>
-          {p.games.map((g) => gameLabel(g) + (p.handles[g] ? " · " + p.handles[g] : "")).join(" / ")}
-        </p>
-        <strong>
-          {attended.length} sessions · {history.length} matches
-        </strong>
+        <div className="web-profile-stats">
+          <div>
+            <strong>{attended.length}</strong>
+            <small>Sessions</small>
+          </div>
+          <div>
+            <strong>{history.length}</strong>
+            <small>Matches</small>
+          </div>
+          <div>
+            <strong>
+              {state.competition?.stamps.filter((stamp) => stamp.userId === userId).length ?? 0}
+            </strong>
+            <small>Stamps</small>
+          </div>
+        </div>
         {own && (
-          <div className="row">
+          <div className="signed-actions">
             <button onClick={() => setEditing(true)}>Edit profile</button>
             <button onClick={onExit}>Sign out</button>
           </div>
         )}
       </section>
-      <LivePassport {...props} />
-      {!!versus.length && (
-        <section className="panel stack">
-          <h3>You vs {p.name}</h3>
-          {Array.from(new Set(versus.map((m) => m.session.game))).map((g) => {
-            const played = versus.filter((m) => m.session.game === g),
-              wins = played.filter((m) => !m.win).length;
-            return (
-              <p key={g}>
-                {gameLabel(g)} · {wins} – {played.length - wins}
-              </p>
-            );
-          })}
-        </section>
-      )}
-      {!!ratings.length && (
-        <section className="panel stack">
-          <h3>Ratings</h3>
-          {ratings.map((r) => (
-            <p key={r.clubId + r.game}>
-              {state.clubs.find((c) => c.id === r.clubId)?.name} · {gameLabel(r.game)} · {r.rating}
-            </p>
-          ))}
-        </section>
-      )}
-      {!!top.length && (
-        <section className="panel stack">
-          <h3>Most played with · 90 days</h3>
-          {top.map(([id, n]) => (
-            <button key={id} onClick={() => openPlayer(id)}>
-              {state.profiles[id]?.name} · {n} games
-            </button>
-          ))}
-        </section>
-      )}
-      <details>
-        <summary>Match history · {history.length}</summary>
+      <div className="web-columns">
+        <LivePassport {...props} />
         <div className="stack">
-          {history.map((m) => (
-            <button key={m.id} onClick={() => openSession(m.session.id)}>
-              {m.session.name} · {m.score} – {m.other} vs {state.profiles[m.opponent]?.name} ·{" "}
-              {date(m.at)}
-            </button>
-          ))}
+          {!!versus.length && (
+            <section className="panel stack">
+              <h3>You vs {p.name}</h3>
+              {Array.from(new Set(versus.map((m) => m.session.game))).map((g) => {
+                const played = versus.filter((m) => m.session.game === g),
+                  wins = played.filter((m) => !m.win).length;
+                return (
+                  <p key={g}>
+                    {gameLabel(g)} · {wins} – {played.length - wins}
+                  </p>
+                );
+              })}
+            </section>
+          )}
+          {!!ratings.length && (
+            <section className="panel stack">
+              <h3>Ratings</h3>
+              {ratings.map((r) => (
+                <p key={r.clubId + r.game}>
+                  {state.clubs.find((c) => c.id === r.clubId)?.name} · {gameLabel(r.game)} · {r.rating}
+                </p>
+              ))}
+            </section>
+          )}
+          {!!top.length && (
+            <section className="panel stack">
+              <h3>Most played with · 90 days</h3>
+              {top.map(([id, n]) => (
+                <button key={id} onClick={() => openPlayer(id)}>
+                  {state.profiles[id]?.name} · {n} games
+                </button>
+              ))}
+            </section>
+          )}
+          <details>
+            <summary>Match history · {history.length}</summary>
+            <div className="stack">
+              {history.map((m) => (
+                <button key={m.id} onClick={() => openSession(m.session.id)}>
+                  {m.session.name} · {m.score} – {m.other} vs {state.profiles[m.opponent]?.name} ·{" "}
+                  {date(m.at)}
+                </button>
+              ))}
+            </div>
+          </details>
+          <details>
+            <summary>Sessions attended · {attended.length}</summary>
+            <div className="stack">
+              {attended.map((s) => (
+                <button key={s.id} onClick={() => openSession(s.id)}>
+                  {s.name} · {date(s.start)}
+                </button>
+              ))}
+            </div>
+          </details>
         </div>
-      </details>
-      <details>
-        <summary>Sessions attended · {attended.length}</summary>
-        <div className="stack">
-          {attended.map((s) => (
-            <button key={s.id} onClick={() => openSession(s.id)}>
-              {s.name} · {date(s.start)}
-            </button>
-          ))}
-        </div>
-      </details>
+      </div>
     </div>
   );
 }
@@ -398,79 +417,122 @@ export function LiveRankings({ state, uid, openPlayer }: Props) {
   const head = matches(state, left).filter((m) => m.session.game === current && m.opponent === right);
   const wins = head.filter((m) => m.win).length;
   return (
-    <div className="stack">
-      {!!club && (
+    <div className="stack signed-rankings">
+      <div className="signed-filters">
+        <div>
+          <h1>Rankings</h1>
+          <p className="muted">
+            Elo rating, updated after each confirmed result ? ranked after 5 matches
+          </p>
+        </div>
+        {!!club && (
+          <label>
+            Community
+            <select value={club.id} onChange={(e) => setSelected(e.target.value)}>
+              {state.clubs.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label>
-          Community
-          <select value={club.id} onChange={(e) => setSelected(e.target.value)}>
-            {state.clubs.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
+          Game
+          <select value={current} onChange={(e) => setGame(e.target.value)}>
+            {(club?.games ?? games).map((g) => (
+              <option key={g}>{g}</option>
             ))}
           </select>
         </label>
-      )}
-      <label>
-        Game
-        <select value={current} onChange={(e) => setGame(e.target.value)}>
-          {(club?.games ?? games).map((g) => (
-            <option key={g}>{g}</option>
-          ))}
-        </select>
-      </label>
-      <section className="panel stack">
-        <h2>Leaderboard</h2>
-        <p className="muted">
-          Players appear after five confirmed matches. Changes cover the last seven days.
-        </p>
-        {!rows.length && <p>No ranked players yet.</p>}
-        {rows.map((r, i) => {
-          const delta = r.history
-            .filter((h) => h.at > Date.now() - 7 * day)
-            .reduce((n, h) => n + h.delta, 0);
-          return (
-            <button key={r.userId} onClick={() => openPlayer(r.userId)}>
-              #{i + 1} {state.profiles[r.userId]?.name} · {r.rating} ({delta > 0 ? "+" : ""}
-              {delta})
-            </button>
-          );
-        })}
-      </section>
-      <section className="panel stack">
-        <h2>Head-to-head</h2>
-        <select
-          aria-label="First player"
-          value={left}
-          onChange={(e) => {
-            setLeft(e.target.value);
-            setRight("");
-          }}
-        >
-          {players.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
-        <select aria-label="Opponent" value={right} onChange={(e) => setRight(e.target.value)}>
-          <option value="">Choose opponent</option>
-          {players
-            .filter((p) => p.id !== left)
-            .map((p) => (
+      </div>
+      <div className="web-columns">
+        <section className="web-table-wrap">
+          <table aria-label="Leaderboard" className="web-ranking-table">
+            <thead>
+              <tr>
+                {["#", "Player", "Rating", "7 days", "W?L", "Win %", "Last played"].map((label) => (
+                  <th scope="col" key={label}>
+                    {label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r, i) => {
+                const delta = r.history
+                  .filter((h) => h.at > Date.now() - 7 * day)
+                  .reduce((n, h) => n + h.delta, 0);
+                const player = state.profiles[r.userId];
+                const record = matches(state, r.userId).filter(
+                  (m) => m.session.clubId === club?.id && m.session.game === current,
+                );
+                const won = record.filter((m) => m.win).length;
+                return (
+                  <tr key={r.userId} data-current={uid === r.userId}>
+                    <td>{i + 1}</td>
+                    <th scope="row">
+                      <button onClick={() => openPlayer(r.userId)}>
+                        {player && <Portrait player={player} />}
+                        <span>
+                          {player?.name ?? "Player"}
+                          {uid === r.userId && " (you)"}
+                          <small>{r.played} matches</small>
+                        </span>
+                      </button>
+                    </th>
+                    <td>{r.rating.toLocaleString()}</td>
+                    <td>
+                      {delta > 0 ? "+" : ""}
+                      {delta}
+                    </td>
+                    <td>
+                      {won}?{record.length - won}
+                    </td>
+                    <td>{record.length ? Math.round((100 * won) / record.length) + "%" : "?"}</td>
+                    <td>{record.length ? date(Math.max(...record.map((m) => m.at))) : "?"}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          {!rows.length && <p>No ranked players yet.</p>}
+        </section>
+        <section className="panel stack">
+          <h2>Head-to-head</h2>
+          <select
+            aria-label="First player"
+            value={left}
+            onChange={(e) => {
+              setLeft(e.target.value);
+              setRight("");
+            }}
+          >
+            {players.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
               </option>
             ))}
-        </select>
-        {right && (
-          <strong>
-            {head.length
-              ? wins + " – " + (head.length - wins) + " · all communities"
-              : "No confirmed matches for this game."}
-          </strong>
-        )}
-      </section>
+          </select>
+          <select aria-label="Opponent" value={right} onChange={(e) => setRight(e.target.value)}>
+            <option value="">Choose opponent</option>
+            {players
+              .filter((p) => p.id !== left)
+              .map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+          </select>
+          {right && (
+            <strong>
+              {head.length
+                ? wins + " – " + (head.length - wins) + " · all communities"
+                : "No confirmed matches for this game."}
+            </strong>
+          )}
+        </section>
+      </div>
     </div>
   );
 }

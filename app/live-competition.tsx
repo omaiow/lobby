@@ -72,7 +72,7 @@ function StampCodes({ state, session, uid, organizer, send, busy }: Props) {
     };
   }, [mode, session.id, open, owned]);
   return (
-    <section className="panel stack">
+    <section id="tool-stamp" className="panel stack">
       <h3>Event stamp</h3>
       {owned && <p>Collected · In your Passport</p>}
       {!open ? (
@@ -166,7 +166,7 @@ export function LiveCompetition(props: Props) {
     <div className="stack">
       {session.stamp && <StampCodes key={session.id} {...props} />}
       {organizer && (
-        <details className="panel">
+        <details id="tool-checkin" className="panel">
           <summary>
             Check-in · {checked.length} / {attendees.length}
           </summary>
@@ -203,7 +203,7 @@ export function LiveCompetition(props: Props) {
         </details>
       )}
       {!session.online && (
-        <section className="panel stack">
+        <section id="tool-stations" className="panel stack">
           <h3>Station board · {available.length} free</h3>
           {!stations.length && <p>No stations yet.</p>}
           {stations.map((st) => {

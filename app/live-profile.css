@@ -1,0 +1,94 @@
+.live .signed-games,
+.live .signed-actions,
+.live .signed-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.live .signed-games .web-badge {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.live .signed-actions {
+  max-width: 120px;
+}
+.live .signed-profile .web-profile-header > img {
+  width: 96px;
+  height: 96px;
+}
+.live .signed-profile .web-profile-header {
+  overflow-wrap: anywhere;
+}
+.live .signed-profile .web-identity p {
+  margin-block: 4px;
+}
+.live .signed-passport .passport-stamps {
+  grid-template-columns: repeat(auto-fill, 96px);
+  gap: 12px;
+  justify-content: start;
+}
+.live .signed-passport .row {
+  flex-wrap: wrap;
+}
+.live .signed-filters > div {
+  flex: 1 1 280px;
+}
+.live .signed-filters label {
+  min-width: 0;
+  max-width: 100%;
+}
+.live .signed-rankings .web-ranking-table button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+.live .signed-rankings .web-ranking-table button:hover {
+  color: var(--primary);
+}
+.live .signed-rankings .web-ranking-table img {
+  width: 26px;
+  height: 26px;
+}
+.live .signed-rankings .web-table-wrap p {
+  padding: 12px 0;
+}
+.live .signed-rankings .web-table-wrap {
+  min-width: 0;
+}
+[data-layout="mobile"] .live :is(.signed-profile, .signed-rankings) .web-columns {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+[data-layout="mobile"] .live .signed-profile .web-profile-header {
+  grid-template-columns: auto minmax(0, 1fr);
+  padding: 0;
+  gap: 16px;
+  background: none;
+  border: 0;
+}
+[data-layout="mobile"] .live .signed-profile .web-profile-header > img {
+  width: 64px;
+  height: 64px;
+}
+[data-layout="mobile"] .live .signed-profile :is(.web-profile-stats, .signed-actions) {
+  grid-column: 1/-1;
+  grid-row: auto;
+  max-width: none;
+  justify-content: space-between;
+}
+[data-layout="mobile"] .live .signed-rankings tr > :nth-child(n + 5) {
+  display: none;
+}
+[data-layout="mobile"] .live .signed-rankings .web-table-wrap {
+  padding-inline: 4px;
+  border: 0;
+}
+[data-layout="mobile"] .live .signed-rankings .web-ranking-table button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

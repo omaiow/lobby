@@ -1,8 +1,10 @@
 "use client";
 
+import "./live-social.css";
 import { useState, type FormEvent } from "react";
 import { isOrganizer, type LiveProps, type LiveSession } from "./live-types";
 import { participants, pools, series, type Room, type Team } from "./social-live";
+import { CropInput } from "./crop-input";
 import { uploadImage } from "./auth-upload";
 
 type Props = LiveProps & { session?: LiveSession; view: "Friends" | "Teams"; playerId?: string };
@@ -40,7 +42,7 @@ export function LiveSocial({ state, uid, send, busy, session, view, playerId }: 
     <input
       type="search"
       aria-label="Find players"
-      placeholder="Name or in-game ID"
+      placeholder="Find players by name or in-game ID"
       value={search}
       onChange={(e) => setSearch(e.target.value)}
     />
@@ -48,21 +50,25 @@ export function LiveSocial({ state, uid, send, busy, session, view, playerId }: 
   const player = (id: string) => {
     const edge = s.friends.find((f) => [f.from, f.to].includes(id) && [f.from, f.to].includes(uid));
     const button = (type: string, label: string) => (
-      <button onClick={() => act(type, { player: id })}>{label}</button>
+      <button
+        className={type === "accept" || type === "request" ? "primary" : ""}
+        onClick={() => act(type, { player: id })}
+      >
+        {label}
+      </button>
     );
     return (
-      <div className="row" key={id}>
-        <button onClick={() => select(id)}>
-          {profile(id)?.photo && (
-            <img
-              width="28"
-              height="28"
-              style={{ borderRadius: "50%", objectFit: "cover" }}
-              alt=""
-              src={profile(id).photo}
-            />
-          )}{" "}
-          {name(id)}
+      <div className="row ls-player" key={id}>
+        <button className="web-person-row" onClick={() => select(id)}>
+          {profile(id)?.photo ? (
+            <img width="36" height="36" alt="" src={profile(id).photo} />
+          ) : (
+            <span className="ls-initial">{name(id).slice(0, 1).toUpperCase()}</span>
+          )}
+          <span>
+            <strong>{name(id)}</strong>
+            <small>{profile(id)?.games.slice(0, 2).join(", ") || profile(id)?.region}</small>
+          </span>
         </button>
         {id !== uid &&
           (!edge ? (
@@ -155,7 +161,7 @@ export function LiveSocial({ state, uid, send, busy, session, view, playerId }: 
   const teamCard = (t: Team) => {
     const captain = t.captain === uid;
     return (
-      <section key={t.id} className="panel stack">
+      <section key={t.id} className="web-card stack">
         <div className="row">
           {t.logo && <img width="56" height="56" src={t.logo} alt="" />}
           <h3>
@@ -229,8 +235,8 @@ export function LiveSocial({ state, uid, send, busy, session, view, playerId }: 
           <button onClick={() => act("decline", { team: t.id })}>Decline</button>
         </div>
       ))}
-      {mine.map(teamCard)}
-      <form className="panel stack" onSubmit={create}>
+      <div className="ls-team-cards">{mine.map(teamCard)}</div>
+      <form className="web-card stack" onSubmit={create}>
         <h3>Create team</h3>
         <label>
           Team name
@@ -250,7 +256,7 @@ export function LiveSocial({ state, uid, send, busy, session, view, playerId }: 
         </label>
         <label>
           Logo
-          <input type="file" name="logo" accept="image/jpeg,image/png" />
+          <CropInput name="logo" />
         </label>
         <button className="primary">Create team</button>
       </form>
@@ -262,7 +268,7 @@ export function LiveSocial({ state, uid, send, busy, session, view, playerId }: 
   );
   return (
     <fieldset
-      className="stack"
+      className={session ? "stack" : "stack ls-social"}
       style={{ minWidth: 0, border: 0, padding: 0, margin: 0 }}
       disabled={busy || saving}
     >
@@ -270,7 +276,17 @@ export function LiveSocial({ state, uid, send, busy, session, view, playerId }: 
       {session ? (
         <Registration {...{ session, uid, state, act, mine }} />
       ) : view === "Teams" ? (
-        teams
+        <>
+          <header className="web-heading">
+            <div>
+              <h1>Teams</h1>
+              <p>
+                {mine.length} teams · {invitations.length} invitations
+              </p>
+            </div>
+          </header>
+          {teams}
+        </>
       ) : current ? (
         <section className="panel stack">
           <button onClick={() => select(undefined)}>Back to friends</button>
@@ -295,29 +311,72 @@ export function LiveSocial({ state, uid, send, busy, session, view, playerId }: 
         </section>
       ) : (
         <>
-          {find}
-          {search.trim() ? (
-            people.length ? (
-              people.map((p) => player(p.id))
-            ) : (
-              <p>No players found.</p>
-            )
-          ) : (
-            <>
-              {requests.length > 0 && (
-                <section className="panel stack">
-                  <h3>Requests</h3>
-                  {requests.map((f) => player(f.from))}
-                </section>
-              )}
-              <section className="panel stack">
-                <h3>Friends · {friends(uid).length}</h3>
-                {friends(uid).map(player)}
-                {!friends(uid).length && <p>Search for a player to add a friend.</p>}
-              </section>
-              <section className="panel stack">{history(uid)}</section>
-            </>
+          <header className="web-heading">
+            <div>
+              <h1>Friends</h1>
+              <p>
+                {friends(uid).length} friends · {mine.length} teams · {requests.length} requests
+              </p>
+            </div>
+            <div className="web-heading-actions">
+              <label className="prototype-search">{find}</label>
+              <button
+                className="primary"
+                onClick={() =>
+                  document.querySelector<HTMLInputElement>(".ls-social .prototype-search input")?.focus()
+                }
+              >
+                Add friend
+              </button>
+            </div>
+          </header>
+          {search.trim() && (
+            <section className="web-card stack">
+              <h3>Players</h3>
+              {people.length ? people.map((p) => player(p.id)) : <p>No players found.</p>}
+            </section>
           )}
+          <div className="web-social-columns">
+            <aside className="web-rail">
+              <section className="web-card stack">
+                <h3>Requests · {requests.length}</h3>
+                {requests.map((f) => player(f.from))}
+                {!requests.length && <p>No pending requests.</p>}
+              </section>
+              <section className="web-card stack">{history(uid)}</section>
+            </aside>
+            <section className="web-card stack">
+              <h3>Friends · {friends(uid).length}</h3>
+              {friends(uid).map(player)}
+              {!friends(uid).length && <p>Search for a player to add a friend.</p>}
+            </section>
+            <aside className="web-rail">
+              <section className="web-card stack">
+                <h3>My teams</h3>
+                {mine.map((t) => (
+                  <button
+                    className="web-person-row"
+                    key={t.id}
+                    onClick={() => (window.location.hash = "Teams")}
+                  >
+                    {t.logo ? (
+                      <img width="36" height="36" src={t.logo} alt="" />
+                    ) : (
+                      <span className="ls-initial">{t.tag}</span>
+                    )}
+                    <span>
+                      <strong>{t.name}</strong>
+                      <small>{t.game}</small>
+                    </span>
+                  </button>
+                ))}
+                {!mine.length && <p>You haven't joined a team yet.</p>}
+                <button onClick={() => (window.location.hash = "Teams")}>
+                  {mine.length ? "Manage teams" : "Create team"}
+                </button>
+              </section>
+            </aside>
+          </div>
         </>
       )}
     </fieldset>

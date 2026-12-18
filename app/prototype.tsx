@@ -37,9 +37,7 @@ const initialSessions: Session[] = [
   })),
 ];
 
-const tabs = ["Discover", "My sessions", "Friends", "Rankings", "Profile"] as const;
-const navIcons = ["compass", "calendar", "friends", "trophy", "profile"];
-const gameFilters = ["All games", melee, "Tekken 8", mlbb, "Valorant", "Street Fighter 6", "Counter-Strike 2", ...fighterGames, "In-person", "Online"];
+import { tabs, LobbyNav, DiscoverTop } from "./lobby-shell";
 type Screen = (typeof tabs)[number] | "Community" | "Session details" | "RSVP" | "New session" |
   "Check-in" | "Station board" | "Generate bracket" | "Report score" | "Passport" | "Stamp QR" |
   "Scan stamp" | "Stamp collected" | "Teams" | "Create team" | "Team profile" | "Register team" |
@@ -258,14 +256,7 @@ export default function Prototype({ onExit, layout = "mobile" }: { onExit: () =>
   switch (screen) {
     case "Discover":
       content = <>
-        <div className="discover-top">
-          <div className="discover-heading discover-web-title">{web && <h1>Discover</h1>}<p>Sessions and communities near Sta. Mesa, Manila</p></div>
-          <label className="prototype-search"><span className="visually-hidden">Search games, communities, sessions</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search games, clubs, sessions" /></label>
-          {web && <WebDiscoverActions onProfile={() => go("Profile")} />}
-        </div>
-        <div className="filter-strip" aria-label="Filter by game">{gameFilters.map((game) => (
-          <button key={game} type="button" aria-pressed={gameFilter === game} onClick={() => setGameFilter(game)}>{gameLabel(game)}</button>
-        ))}</div>
+        <DiscoverTop web={web} region="Sta. Mesa, Manila" query={query} onQuery={setQuery} game={gameFilter} onGame={setGameFilter} actions={<WebDiscoverActions onProfile={() => go("Profile")} />} />
         <div className="discover-columns">
           <div className="discover-section">
             <div className="section-heading"><h2>Sessions near you</h2><button className="text-button" type="button" aria-expanded={showSessions} onClick={() => setShowSessions(!showSessions)}>{showSessions ? "See fewer" : "See all"}</button></div>
@@ -547,14 +538,7 @@ export default function Prototype({ onExit, layout = "mobile" }: { onExit: () =>
         {content}
         {notice && <p role="status">{notice}</p>}
       </main>
-      <nav className="prototype-nav" aria-label="Main navigation">
-        <strong className="nav-wordmark">Lobby</strong>
-        {tabs.map((tab, index) => <button type="button" key={tab} aria-current={activeTab === tab ? "page" : undefined} onClick={() => { setNotice(""); window.scrollTo(0, 0); setHistory([tab]); }}>
-          <img src={`/lobby/ui/${navIcons[index]}.svg`} width={22} height={22} alt="" />{tab === "My sessions" ? "Sessions" : tab}
-        </button>)}
-        <button className="nav-create" type="button" onClick={() => go("New session")}>Create session</button>
-        {web && <WebAccount onProfile={() => go("Profile")} />}
-      </nav>
+      <LobbyNav active={activeTab ?? ""} select={(tab) => { setNotice(""); window.scrollTo(0, 0); setHistory([tab]); }} create={() => go("New session")} account={web && <WebAccount onProfile={() => go("Profile")} />} />
     </div>
   );
 }
