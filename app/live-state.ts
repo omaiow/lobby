@@ -1,3 +1,4 @@
+import { remind } from "../supabase/functions/_shared/remind";
 import { z } from "zod";
 import { games } from "./catalog";
 import { applyCompetition, redactCompetition, settleCompetition } from "./competition";
@@ -212,18 +213,8 @@ export function applyAction(state: LiveState, uid: string, a: LiveAction): unkno
   }
 }
 export function settle(state: LiveState) {
-  let changed = settleCompetition(state);
-  const now = Date.now();
-  for (const s of state.sessions) {
-    if (s.start <= now || s.start > now + 3600000) continue;
-    for (const r of s.rsvps) {
-      if (r.status !== "going" || r.reminded) continue;
-      notify(state, r.userId, s.name + " starts within the hour.", s.id);
-      r.reminded = true;
-      changed = true;
-    }
-  }
-  return changed;
+  const changed = settleCompetition(state);
+  return remind(state) > 0 || changed;
 }
 export function visibleState(state: LiveState, uid: string) {
   const view = structuredClone(state);

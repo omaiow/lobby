@@ -77,6 +77,18 @@ function useLobby() {
   useEffect(() => {
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
+    const client = getSupabase();
+    const channel = client
+      ?.channel("lobby-revision")
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "lobby_revision" },
+        (event) => {
+          if (!stopped && !document.hidden && Number(event.new.revision) > revision.current)
+            void refresh();
+        },
+      )
+      .subscribe();
     async function poll() {
       if (!document.hidden) {
         setMinute(Math.floor(Date.now() / 60000));
@@ -88,6 +100,7 @@ function useLobby() {
     document.addEventListener("visibilitychange", refresh);
     return () => {
       stopped = true;
+      if (channel) void client?.removeChannel(channel);
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", refresh);
     };

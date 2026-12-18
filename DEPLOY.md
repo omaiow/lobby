@@ -4,7 +4,7 @@ Explore demo works without credentials. Signing in uses Supabase and starts with
 
 ## Configure a Supabase project
 
-1. Create a dedicated project and run [setup.sql](supabase/setup.sql) in the SQL editor. It creates the server-only state table and the public lobby-media bucket. Uploaded JPEGs and PNGs up to 5 MB are public. Never upload sensitive documents.
+1. The connected production project already has the [migrations](supabase/migrations). For a fresh empty project, link it with the Supabase CLI and preview with `npx supabase db push --dry-run --remote` before applying. Review config.toml and run `npx supabase config diff` before pushing settings. The core migration creates the server-only state table and the public lobby-media bucket. Uploaded JPEGs and PNGs up to 5 MB are public. Never upload sensitive documents.
 2. Enable email sign-in and confirmation. Set an eight-character minimum password. Configure production SMTP before inviting users.
 3. In Auth URL Configuration, set Site URL to your production HTTPS origin and allow the exact home and recovery URLs, for example `https://example.com/` and `https://example.com/?recovery=1`. Add the corresponding localhost URLs for local development. Open verification and recovery links in the same browser that requested them for PKCE.
 4. For Google login, configure the Google provider with the client ID and secret and register the callback URL shown by Supabase in Google Cloud.
@@ -17,7 +17,7 @@ Import [omaiow/lobby](https://github.com/omaiow/lobby) into Vercel using the Nex
 | --- | --- |
 | NEXT_PUBLIC_SUPABASE_URL | Project API URL |
 | NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY | Publishable key |
-| SUPABASE_SERVICE_ROLE_KEY | Server-only service role key from the same project |
+| SUPABASE_SECRET_KEY | Server-only Supabase secret key. SUPABASE_SERVICE_ROLE_KEY is the legacy fallback |
 | QR_SIGNING_SECRET | Independent server-only random secret. Generate with `node -p "require('node:crypto').randomBytes(32).toString('hex')"` |
 
 Keep secrets out of Git, browser variables and logs. Use a separate Supabase project and secrets for previews. Redeploy after changing variables. Verify the deployed domain matches the Auth URLs.
@@ -30,4 +30,4 @@ Keep secrets out of Git, browser variables and logs. Use a separate Supabase pro
 
 ## Pilot limits
 
-The API verifies the bearer token and applies access rules before returning each user's view. One JSONB row stores shared state with revision checks and retries. This suits small pilots. Before scaling, split data into indexed tables, load-test contention, add abuse controls and replace polling with change notifications. Active session pages poll roughly every 1.5 seconds, other pages every seven seconds. Reminders and overdue stamp awards run on sync, so they can be delayed when nobody is online. Payment status is an organizer record only. Verify rights to demo artwork and avatars before public launch.
+The API verifies the bearer token and applies access rules before returning each user's view. One JSONB row stores shared state with revision checks and retries. This suits small pilots. Before scaling, split data into indexed tables, load-test contention, add abuse controls and measure polling costs. Realtime publishes only the change counter to signed-in clients. Active session pages poll roughly every 1.5 seconds, other pages every seven seconds. The server-only lobby-reminders Edge Function can also run on demand via an authorized service-role POST. No schedule is installed. Reminders and overdue stamp awards run on sync, so they can be delayed when nobody is online. Payment status is an organizer record only. Verify rights to demo artwork and avatars before public launch.

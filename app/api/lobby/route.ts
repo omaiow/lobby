@@ -9,7 +9,7 @@ function reply(data: unknown, status = 200) {
 }
 async function handle(req: Request) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return reply({ error: "Supabase server settings are missing." }, 503);
   const token = req.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
   if (!token) return reply({ error: "Sign in first." }, 401);

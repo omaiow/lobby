@@ -42,7 +42,10 @@ function requireThat(condition: unknown, reason: string): asserts condition {
 }
 
 function sign(sessionId: string, expires: number) {
-  const secret = process.env.QR_SIGNING_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const secret =
+    process.env.QR_SIGNING_SECRET ||
+    process.env.SUPABASE_SECRET_KEY ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY;
   requireThat(secret, "QR signing is not configured.");
   const data = `lobby:${sessionId}:${expires}`;
   return data + ":" + createHmac("sha256", secret).update(data).digest("base64url");
