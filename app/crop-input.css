@@ -20,18 +20,34 @@
   margin: 8px 0 14px;
   font-size: 14px;
 }
-.crop-editor canvas {
-  display: block;
-  touch-action: none;
-  cursor: grab;
-  width: min(100%, 44dvh);
-  height: auto;
-  margin: 0 auto 12px;
+.crop-stage {
+  display: grid;
+  place-items: center;
   background: var(--background);
-  border-radius: 4px;
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 12px;
+  min-height: 100px;
 }
-.crop-editor canvas:active {
-  cursor: grabbing;
+.crop-stage .ReactCrop {
+  --rc-border-color: var(--ink);
+  --rc-focus-color: var(--primary);
+  --rc-drag-handle-bg-colour: var(--primary);
+}
+.crop-stage .ReactCrop__child-wrapper img {
+  display: block;
+  max-height: 46dvh;
+  max-width: 100%;
+  height: auto;
+}
+.crop-stage .ReactCrop__drag-handle::after {
+  border-radius: 50%;
+  background: var(--primary);
+}
+@media (prefers-reduced-motion: reduce) {
+  .crop-stage .ReactCrop__crop-selection {
+    animation: none;
+  }
 }
 .crop-editor label {
   display: grid;
