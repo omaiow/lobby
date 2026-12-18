@@ -1,4 +1,5 @@
 ﻿import "./globals.css";
+import "./polish.css";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 

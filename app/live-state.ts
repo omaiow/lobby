@@ -1,7 +1,7 @@
 import { remind } from "../supabase/functions/_shared/remind";
 import { z } from "zod";
 import { games } from "./catalog";
-import { applyCompetition, redactCompetition, settleCompetition } from "./competition";
+import { type StampCodes, applyCompetition, redactCompetition, settleCompetition } from "./competition";
 import { applySocial, emptySocial, redactSocial, teamGame } from "./social-live";
 import { validImage } from "./media-url";
 import { isOrganizer, notify, type LiveAction, type LiveSession, type LiveState } from "./live-types";
@@ -77,7 +77,7 @@ function updateAttendance(state: LiveState, s: LiveSession) {
   }
 }
 
-export function applyAction(state: LiveState, uid: string, a: LiveAction): unknown {
+export function applyAction(state: LiveState, uid: string, a: LiveAction, codes?:StampCodes): unknown {
   if (a.type === "profile") {
     const input = profile.parse(a);
     check(
@@ -91,7 +91,7 @@ export function applyAction(state: LiveState, uid: string, a: LiveAction): unkno
   }
   const me = state.profiles[uid];
   check(me, "Finish your profile first.");
-  if (a.type.startsWith("comp:")) return applyCompetition(state, uid, a);
+  if (a.type.startsWith("comp:")) return applyCompetition(state, uid, a,codes);
   if (a.type.startsWith("social.")) return applySocial(state, uid, a);
   if (a.type === "read") {
     for (const n of state.notifications) if (n.userId === uid) n.read = true;

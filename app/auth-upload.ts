@@ -1,3 +1,4 @@
+import { createContext } from "react";
 import { getSupabase } from "./auth-client";
 
 export async function uploadImage(file: File, square = false) {
@@ -20,3 +21,5 @@ export async function uploadImage(file: File, square = false) {
   if (error) throw new Error("Image upload failed. Check the file and storage configuration.");
   return bucket.getPublicUrl(path).data.publicUrl;
 }
+
+export const ImageUploader = createContext(uploadImage);

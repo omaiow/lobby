@@ -1,0 +1,78 @@
+/* Visual polish shared by the signed-in app and the demo. */
+.lobby-preview {
+  --hover-line: color-mix(in srgb, var(--primary) 62%, var(--line));
+  --warm-light: color-mix(in srgb, var(--primary) 9%, transparent);
+}
+
+.login-brand-panel {
+  background-image: radial-gradient(ellipse at 48% 34%, var(--warm-light), transparent 65%);
+}
+
+.lobby-preview :is(.web-card, .detail-panel, .live .panel, .social-surface, .browse-empty),
+.crop-editor {
+  background-image: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--ink) 3%, transparent),
+    transparent 55%
+  );
+}
+
+.lobby-preview :is(button, a, input, select, textarea, summary):focus-visible,
+.crop-editor :is(button, input):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+.lobby-preview :is(.prototype-search, .live-search, .me-search):focus-within input {
+  box-shadow: inset 0 0 0 1px var(--hover-line);
+}
+
+.lobby-preview .prototype-nav button[aria-current="page"] {
+  box-shadow: inset 0 -2px var(--primary);
+}
+
+@media (min-width: 950px) {
+  .lobby-preview[data-layout="web"] .prototype-nav button[aria-current="page"] {
+    box-shadow: inset 2px 0 var(--primary);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lobby-preview :is(.session-card, .live-event, .social-going-card, .social-row):is(button, a):enabled:hover {
+    border-color: var(--hover-line);
+    background-image: linear-gradient(130deg, var(--warm-light), transparent 66%);
+    box-shadow: 0 0 0 1px var(--warm-light);
+  }
+
+  .lobby-preview .community-row:hover {
+    background-image: radial-gradient(ellipse at left, var(--warm-light), transparent 72%);
+  }
+
+  .lobby-preview :is(.primary, .nav-create):enabled:hover {
+    background-image: linear-gradient(
+      120deg,
+      color-mix(in srgb, var(--ink) 18%, transparent),
+      transparent 70%
+    );
+  }
+
+  .lobby-preview .prototype-nav button:not([aria-current], .nav-create):enabled:hover {
+    background-color: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lobby-preview :is(button.session-card, button.live-event, button.social-going-card, button.social-row) {
+    transition: border-color 160ms ease-out, box-shadow 160ms ease-out, translate 160ms ease-out;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .lobby-preview :is(button.session-card, button.live-event, button.social-going-card):enabled:hover {
+      translate: 0 -2px;
+    }
+  }
+
+  .lobby-preview :is(button.session-card, button.live-event, button.social-going-card):enabled:active {
+    translate: 0 0;
+  }
+}

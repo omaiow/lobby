@@ -5,12 +5,14 @@ import { useState, type FormEvent } from "react";
 import { isOrganizer, type LiveProps, type LiveSession } from "./live-types";
 import { participants, pools, series, type Room, type Team } from "./social-live";
 import { CropInput } from "./crop-input";
-import { uploadImage } from "./auth-upload";
+import { useContext } from "react";
+import { ImageUploader } from "./auth-upload";
 
 type Props = LiveProps & { session?: LiveSession; view: "Friends" | "Teams"; playerId?: string };
 type Dispatch = (type: string, payload?: Record<string, unknown>) => Promise<boolean>;
 
 export function LiveSocial({ state, uid, send, busy, session, view, playerId }: Props) {
+  const uploadImage = useContext(ImageUploader);
   const s = state.social;
   const [selected, select] = useState(playerId);
   const [search, setSearch] = useState("");

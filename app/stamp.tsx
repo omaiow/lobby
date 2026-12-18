@@ -61,7 +61,7 @@ const crops: Record<string, [string, string]> = {
 };
 
 export function stampArtwork(art: string, title: string) {
-  if (art.startsWith("https://") || art.startsWith("http://localhost:") || art.startsWith("http://127.0.0.1:")) return { src: art };
+  if (art.startsWith("blob:") || art.startsWith("https://") || art.startsWith("http://localhost:") || art.startsWith("http://127.0.0.1:")) return { src: art };
   if (art === "melee.png") {
     const position = title === "Netplay Night" ? "55%" : ["Manila Melee 3", "Weekly #11"].includes(title) ? "76%" : "28%";
     return { src: "/lobby/melee-hero.png", style: { objectPosition: position } };

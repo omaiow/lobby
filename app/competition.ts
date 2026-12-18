@@ -1,4 +1,3 @@
-﻿import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { notify, isOrganizer } from "./live-types";
 import type { LiveState, LiveAction, LiveSession } from "./live-types";
 
@@ -41,30 +40,8 @@ function requireThat(condition: unknown, reason: string): asserts condition {
   if (!condition) throw new Error(reason);
 }
 
-function sign(sessionId: string, expires: number) {
-  const secret =
-    process.env.QR_SIGNING_SECRET ||
-    process.env.SUPABASE_SECRET_KEY ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY;
-  requireThat(secret, "QR signing is not configured.");
-  const data = `lobby:${sessionId}:${expires}`;
-  return data + ":" + createHmac("sha256", secret).update(data).digest("base64url");
-}
-
-function verify(sessionId: string, token: unknown) {
-  requireThat(typeof token === "string" && token.length < 256, "Invalid stamp code.");
-  const expires = Number(token.split(":")[2]);
-  const actual = Buffer.from(token);
-  const expected = Buffer.from(sign(sessionId, expires));
-  requireThat(
-    actual.length === expected.length && timingSafeEqual(actual, expected),
-    "This code is not for this session.",
-  );
-  requireThat(expires > Date.now(), "Code expired. Scan the current code.");
-}
-
 function schedule(event: Competition, round: number, slot: number, a: string, b: string, pool?: number) {
-  event.matches.push({ id: randomUUID(), round, slot, a, b, pool });
+  event.matches.push({ id: crypto.randomUUID(), round, slot, a, b, pool });
 }
 
 // Pair the highest and lowest seeds. Missing opponents become automatic byes.
@@ -91,7 +68,7 @@ function generate(event: Competition, seeds: string[], pools: boolean) {
     const a = seeds[order[i] - 1],
       b = seeds[order[i + 1] - 1];
     if (b) schedule(event, 1, i / 2, a, b);
-    else event.matches.push({ id: randomUUID(), round: 1, slot: i / 2, a, b: "", result: [1, 0] });
+    else event.matches.push({ id: crypto.randomUUID(), round: 1, slot: i / 2, a, b: "", result: [1, 0] });
   }
   advance(event);
 }
@@ -162,13 +139,19 @@ function updateRatings(c: CompetitionState, s: LiveSession, m: Match) {
   }
 }
 
-export function applyCompetition(state: LiveState, uid: string, action: LiveAction): unknown {
+export type StampCodes = {
+ sign: (sessionId:string,expires:number)=>string;
+ verify: (sessionId:string,token:unknown)=>void;
+};
+export function applyCompetition(state: LiveState, uid: string, action: LiveAction,codes?:StampCodes): unknown {
   const session = state.sessions.find((s) => s.id === action.sessionId);
   requireThat(session, "Session not found.");
   const c = getCompetition(state);
   const organizer = isOrganizer(state, uid, session);
   const type = action.type;
   if (type === "comp:claim" || type === "comp:qr") {
+    requireThat(codes,"Stamp service unavailable.");
+    const {sign,verify}=codes;
     const now = Date.now();
     requireThat(
       session.stamp && now >= session.start && now < claimClose(session),

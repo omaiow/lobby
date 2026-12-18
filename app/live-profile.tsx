@@ -5,7 +5,8 @@ import { games, gameArt, gameLabel } from "./catalog";
 import "./live-profile.css";
 import { Stamp } from "./stamp";
 import { CropInput } from "./crop-input";
-import { uploadImage } from "./auth-upload";
+import { useContext } from "react";
+import { ImageUploader } from "./auth-upload";
 import type { LiveProps, LiveState, Profile } from "./live-types";
 
 type Props = LiveProps & {
@@ -61,6 +62,7 @@ function ProfileForm({
   close,
   onExit,
 }: LiveProps & { player?: Profile; close: () => void; onExit: () => void }) {
+  const uploadImage = useContext(ImageUploader);
   const [selected, setSelected] = useState(player?.games ?? []);
   const [handles, setHandles] = useState(player?.handles ?? {});
   const [working, setWorking] = useState(false);

@@ -6,7 +6,9 @@ import { finishAuthRedirect, getSupabase } from "./auth-client";
 import { LobbyLoading } from "./lobby-loading";
 import { LiveLobby } from "./live-lobby";
 import "./auth.css";
-import Prototype from "./prototype";
+import "./mobile-event-frames.css";
+import "./mobile-social-frames.css";
+import "./motion.css";
 import { Stamp, stamps, stampHistory } from "./stamp";
 import "./web-frames.css";
 
@@ -168,7 +170,8 @@ export default function Home() {
         >
           {demoLayout === "mobile" ? "Switch to Web" : "Switch to Mobile"}
         </button>
-        <Prototype
+        <LiveLobby
+          key="demo"
           layout={demoLayout}
           onExit={() => {
             setDemo(false);
@@ -334,7 +337,15 @@ export default function Home() {
               )}
             </div>
             {mode !== "update" && (
-              <button className="secondary" type="button" disabled={busy} onClick={() => setDemo(true)}>
+              <button
+                className="secondary"
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  history.replaceState(null, "", location.pathname);
+                  setDemo(true);
+                }}
+              >
                 Explore demo
               </button>
             )}

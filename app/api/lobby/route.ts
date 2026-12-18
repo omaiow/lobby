@@ -1,4 +1,5 @@
-﻿import { createClient } from "@supabase/supabase-js";
+﻿import { serverCodes } from "../../server-codes";
+import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { applyAction, emptyState, settle, visibleState } from "../../live-state";
 import type { LiveState, LiveAction } from "../../live-types";
@@ -53,7 +54,7 @@ async function handle(req: Request) {
     let result: unknown;
     if (action) {
       try {
-        result = applyAction(state, user.id, action);
+        result = applyAction(state, user.id, action,serverCodes);
       } catch (e) {
         const message =
           e instanceof z.ZodError

@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { getSupabase } from "./auth-client";
-import { uploadImage } from "./auth-upload";
+import { useContext } from "react";
+import { ImageUploader, uploadImage as uploadToStorage } from "./auth-upload";
 import { games, gameLabel, gameArt, gameBanners } from "./catalog";
 import { LiveCompetition } from "./live-competition";
 import { LivePassport, LiveProfile, LiveRankings } from "./live-profile";
@@ -20,7 +21,8 @@ import {
 import { Stamp } from "./stamp";
 import "./live.css";
 
-type Props = { user: User; layout: "web" | "mobile"; onExit: () => void };
+import { createDemo } from "./demo";
+type Props = { user?: User; layout: "web" | "mobile"; onExit: () => void };
 const date = (n: number) =>
   new Date(n).toLocaleString("en-PH", {
     month: "short",
@@ -46,38 +48,46 @@ function portrait(profile: { photo?: string; name: string }) {
 function go(page: string, id = "") {
   window.location.hash = page + (id ? "/" + id : "");
 }
-function useLobby() {
-  const [state, setState] = useState<LiveState>();
+function useLobby(demo?: ReturnType<typeof createDemo>) {
+  const [state, setState] = useState<LiveState | undefined>(() => demo?.view());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [offline, setOffline] = useState("");
   const [claimed, setClaimed] = useState<string>();
   const revision = useRef(-1);
   const [, setMinute] = useState(0);
-  const request = useCallback(async (action?: LiveAction) => {
-    const client = getSupabase();
-    const token = (await client?.auth.getSession())?.data.session?.access_token;
-    if (!token) throw new Error("Please sign in again.");
-    const response = await fetch("/api/lobby", {
-      method: action ? "POST" : "GET",
-      cache: "no-store",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: "Bearer " + token,
-        "x-lobby-revision": String(revision.current),
-      },
-      body: action ? JSON.stringify(action) : undefined,
-      signal: AbortSignal.timeout(20000),
-    });
-    if (response.status === 204) return;
-    const payload = await response.json();
-    if (!response.ok) throw new Error(payload.error || "Could not connect to Lobby.");
-    if (payload.revision > revision.current) {
-      revision.current = payload.revision;
-      setState(payload.state);
-    }
-    return payload.result;
-  }, []);
+  const request = useCallback(
+    async (action?: LiveAction) => {
+      if (demo) {
+        const result = demo.update(action);
+        setState(demo.view());
+        return result;
+      }
+      const client = getSupabase();
+      const token = (await client?.auth.getSession())?.data.session?.access_token;
+      if (!token) throw new Error("Please sign in again.");
+      const response = await fetch("/api/lobby", {
+        method: action ? "POST" : "GET",
+        cache: "no-store",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + token,
+          "x-lobby-revision": String(revision.current),
+        },
+        body: action ? JSON.stringify(action) : undefined,
+        signal: AbortSignal.timeout(20000),
+      });
+      if (response.status === 204) return;
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "Could not connect to Lobby.");
+      if (payload.revision > revision.current) {
+        revision.current = payload.revision;
+        setState(payload.state);
+      }
+      return payload.result;
+    },
+    [demo],
+  );
   const refresh = useCallback(
     () =>
       request()
@@ -86,6 +96,13 @@ function useLobby() {
     [request],
   );
   useEffect(() => {
+    if (demo) {
+      const timer = setInterval(refresh, 30000);
+      return () => {
+        clearInterval(timer);
+        demo.dispose();
+      };
+    }
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
     const client = getSupabase();
@@ -115,7 +132,7 @@ function useLobby() {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [refresh]);
+  }, [refresh, demo]);
   const send = useCallback(
     async (action: LiveAction) => {
       if (action.type === "comp:qr") return request(action);
@@ -138,10 +155,11 @@ function useLobby() {
 }
 
 export function LiveLobby({ user, layout, onExit }: Props) {
-  const { state, busy, error, setError, offline, refresh, send, claimed, setClaimed } = useLobby();
+  const [demo] = useState(() => (user ? undefined : createDemo()));
+  const { state, busy, error, setError, offline, refresh, send, claimed, setClaimed } = useLobby(demo);
   const [route, setRoute] = useState(() => window.location.hash.slice(1));
   const [page, id] = route.split("/");
-  const uid = user.id;
+  const uid = user?.id ?? "shaun";
   useEffect(() => {
     const change = () => {
       setRoute(window.location.hash.slice(1));
@@ -295,55 +313,60 @@ export function LiveLobby({ user, layout, onExit }: Props) {
       </div>
     );
   return (
-    <div className="prototype signed-shell">
-      <header className="prototype-header" data-screen={discover ? "Discover" : label}>
-        <button className="lobby-wordmark" onClick={() => navigate("Discover")}>
-          Lobby
-        </button>
-        {bell}
-      </header>
-      <main key={route} className="prototype-main" data-screen={discover ? "Discover" : "Signed"}>
-        {offline && <p role="status">Sync paused. {offline}</p>}
-        {error && (
-          <div role="alert" className="live-error">
-            <span>{error}</span>
-            <button onClick={() => setError("")}>Dismiss</button>
-          </div>
-        )}
-        {discover ? (
-          content()
-        ) : (
-          <div className="live" data-mode={layout}>
-            {!award && subTabs.length > 0 && (
-              <div className="live-subtabs">
-                {subTabs.map((tab) => (
-                  <button key={tab} aria-pressed={label === tab} onClick={() => navigate(tab)}>
-                    {tab}
-                  </button>
-                ))}
-              </div>
-            )}
-            <div className="stack live-main">{content()}</div>
-          </div>
-        )}
-      </main>
-      <LobbyNav
-        active={active}
-        select={(tab) => navigate(tab === "My sessions" ? "Sessions" : tab)}
-        create={() => navigate("NewSession")}
-        account={
-          web && (
-            <button type="button" className="web-account" onClick={() => navigate("Profile")}>
-              {portrait(me)}
-              <span>
-                <strong>{me.name}</strong>
-                <small>{me.region}</small>
-              </span>
-            </button>
-          )
-        }
-      />
-    </div>
+    <ImageUploader.Provider value={demo?.upload ?? uploadToStorage}>
+      <div className="prototype signed-shell">
+        <header className="prototype-header" data-screen={discover ? "Discover" : label}>
+          <button
+            className="lobby-wordmark"
+            onClick={() => (demo && discover ? signOut() : navigate("Discover"))}
+          >
+            Lobby
+          </button>
+          {bell}
+        </header>
+        <main key={route} className="prototype-main" data-screen={discover ? "Discover" : "Signed"}>
+          {offline && <p role="status">Sync paused. {offline}</p>}
+          {error && (
+            <div role="alert" className="live-error">
+              <span>{error}</span>
+              <button onClick={() => setError("")}>Dismiss</button>
+            </div>
+          )}
+          {discover ? (
+            content()
+          ) : (
+            <div className="live" data-mode={layout}>
+              {!award && subTabs.length > 0 && (
+                <div className="live-subtabs">
+                  {subTabs.map((tab) => (
+                    <button key={tab} aria-pressed={label === tab} onClick={() => navigate(tab)}>
+                      {tab}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="stack live-main">{content()}</div>
+            </div>
+          )}
+        </main>
+        <LobbyNav
+          active={active}
+          select={(tab) => navigate(tab === "My sessions" ? "Sessions" : tab)}
+          create={() => navigate("NewSession")}
+          account={
+            web && (
+              <button type="button" className="web-account" onClick={() => navigate("Profile")}>
+                {portrait(me)}
+                <span>
+                  <strong>{me.name}</strong>
+                  <small>{me.region}</small>
+                </span>
+              </button>
+            )
+          }
+        />
+      </div>
+    </ImageUploader.Provider>
   );
 }
 
@@ -823,6 +846,7 @@ function Browse({ state, uid, mine, web }: LiveProps & { mine: boolean; web: boo
 }
 
 function CreateClub({ send, busy }: LiveProps) {
+  const uploadImage = useContext(ImageUploader);
   const [error, setError] = useState(""),
     [saving, save] = useState(false);
   async function create(e: FormEvent<HTMLFormElement>) {
@@ -990,6 +1014,7 @@ function Community({ club, state, uid, send, busy }: LiveProps & { club: Club })
 }
 
 function CreateSession({ state, uid, clubId, send, busy }: LiveProps & { clubId: string }) {
+  const uploadImage = useContext(ImageUploader);
   const clubs = state.clubs.filter((c) => c.admin === uid || c.organizers.includes(uid));
   const [cid, choose] = useState(clubId || clubs[0]?.id);
   const club = clubs.find((c) => c.id === cid);
