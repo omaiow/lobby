@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <title>Lobby</title>
+  <path fill="#F2AF29" d="M2 0H4a2 2 0 0 0 4 0h6a2 2 0 0 0 4 0h6a2 2 0 0 0 4 0h2q2 0 2 2v2a2 2 0 0 0 0 4v6a2 2 0 0 0 0 4v6a2 2 0 0 0 0 4v2q0 2-2 2h-2a2 2 0 0 0-4 0h-6a2 2 0 0 0-4 0H8a2 2 0 0 0-4 0H2q-2 0-2-2v-2a2 2 0 0 0 0-4v-6a2 2 0 0 0 0-4V8a2 2 0 0 0 0-4V2q0-2 2-2Z"/>
+  <path fill="#000" d="M4 21 6 12q1-4 5-4h10q4 0 5 4l2 9c.7 4-3 5-5 3l-4-4h-6l-4 4c-2 2-5.7 1-5-3Z"/>
+  <path fill="#EBE4D1" d="M10 12h2v2h2v2h-2v2h-2v-2H8v-2h2Z"/>
+  <circle cx="19" cy="16" r="1.65" fill="#F2AF29"/>
+  <circle cx="23" cy="13" r="1.65" fill="#EBE4D1"/>
+</svg>
