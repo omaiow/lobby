@@ -31,6 +31,7 @@ const date = (n: number) =>
 const day = (n: number) => new Date(n).toLocaleDateString("sv-SE");
 const message = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
 import { LobbyNav, DiscoverTop } from "./lobby-shell";
+import { LobbyLoading } from "./lobby-loading";
 import { CropInput } from "./crop-input";
 function icon(name: string, size = 14) {
   return <img src={"/lobby/ui/" + name + ".svg"} width={size} height={size} alt="" />;
@@ -171,14 +172,7 @@ export function LiveLobby({ user, layout, onExit }: Props) {
     onExit();
   };
   function content() {
-    if (!state)
-      return (
-        <div className="panel stack">
-          <p>{offline || "Loading Lobby…"}</p>
-          <button onClick={refresh}>Retry</button>
-          <button onClick={signOut}>Sign out</button>
-        </div>
-      );
+    if (!state) return null;
     if (!me) return <LiveProfile {...profileProps} onExit={signOut} />;
     if (award)
       return (
@@ -274,6 +268,23 @@ export function LiveLobby({ user, layout, onExit }: Props) {
   );
   const active =
     group === "Sessions" || ["NewSession", "Session"].includes(label) ? "My sessions" : group;
+  const [retrying, setRetrying] = useState(false);
+  if (!state)
+    return (
+      <LobbyLoading
+        label={retrying ? "Reconnecting" : "Loading your account"}
+        error={retrying ? "" : offline}
+        retry={async () => {
+          setRetrying(true);
+          try {
+            await refresh();
+          } finally {
+            setRetrying(false);
+          }
+        }}
+        exit={signOut}
+      />
+    );
   if (!me)
     return (
       <div className="live" data-mode={layout}>

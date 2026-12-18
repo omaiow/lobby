@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { finishAuthRedirect, getSupabase } from "./auth-client";
+import { LobbyLoading } from "./lobby-loading";
 import { LiveLobby } from "./live-lobby";
 import "./auth.css";
 import Prototype from "./prototype";
@@ -36,7 +37,8 @@ export default function Home() {
   const [message, setMessage] = useState("");
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<"google" | "logout" | typeof mode>();
+  const busy = !!pending;
   const [canSubmit, setCanSubmit] = useState(false);
   const title = {
     login: "Log in",
@@ -96,7 +98,7 @@ export default function Home() {
 
   async function authenticate(action: typeof mode | "google" | "logout", form?: FormData) {
     if (busy) return;
-    setBusy(true);
+    setPending(action);
     setMessage("");
     try {
       const supabase = getSupabase();
@@ -146,7 +148,7 @@ export default function Home() {
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not connect. Try again.");
     } finally {
-      setBusy(false);
+      setPending(undefined);
     }
   }
 
@@ -157,17 +159,17 @@ export default function Home() {
 
   return (
     <div className="lobby-preview" data-layout={layout}>
-      <button
-        className="layout-switch"
-        type="button"
-        onClick={() => setLayoutOverride(layout === "mobile" ? "web" : "mobile")}
-      >
-        {layout === "mobile" ? "Switch to Web" : "Switch to Mobile"}
-      </button>
+      {ready && (
+        <button
+          className="layout-switch"
+          type="button"
+          onClick={() => setLayoutOverride(layout === "mobile" ? "web" : "mobile")}
+        >
+          {layout === "mobile" ? "Switch to Web" : "Switch to Mobile"}
+        </button>
+      )}
       {!ready ? (
-        <p className="auth-loading" role="status">
-          Opening Lobby…
-        </p>
+        <LobbyLoading />
       ) : session && mode !== "update" ? (
         <>
           {message && (
@@ -186,16 +188,6 @@ export default function Home() {
         <Prototype layout={layout} onExit={() => setDemo(false)} />
       ) : (
         <main className="login" data-figma-frames={layout === "mobile" ? "72:7259" : "72:8322"}>
-          {layout === "mobile" && (
-            <div className="frame-status login-status" aria-hidden="true">
-              <b>9:41</b>
-              <span>
-                <i />
-                <i />
-                <i />
-              </span>
-            </div>
-          )}
           <div className="login-brand-panel">
             <div className="stamps" role="group" aria-label="Preview event stamps">
               {(layout === "web" ? desktopStamps : stamps).map((stamp) => (
@@ -213,7 +205,10 @@ export default function Home() {
               </p>
             </header>
           </div>
-          <div className="login-fields">
+          <div className="login-fields" data-pending={busy}>
+            <span className="visually-hidden" role="status">
+              {pending === "google" ? "Opening Google" : pending === mode ? "Please wait" : ""}
+            </span>
             <header className="web-login-heading">
               <h2>{title}</h2>
               <p>
@@ -239,6 +234,7 @@ export default function Home() {
                 <label>
                   Email
                   <input
+                    disabled={busy}
                     name="email"
                     type="email"
                     placeholder="you@example.com"
@@ -251,6 +247,7 @@ export default function Home() {
                 <label>
                   {mode === "login" ? "Password" : "Password (at least 8 characters)"}
                   <input
+                    disabled={busy}
                     name="password"
                     type="password"
                     placeholder="••••••••••"
@@ -271,7 +268,14 @@ export default function Home() {
                 </button>
               )}
               <button className="primary" type="submit" disabled={busy || !canSubmit}>
-                {busy ? "Working…" : title}
+                {pending === mode
+                  ? {
+                      login: "Signing in…",
+                      signup: "Creating account…",
+                      reset: "Sending link…",
+                      update: "Saving password…",
+                    }[mode]
+                  : title}
               </button>
               {(mode === "signup" || mode === "login") && (
                 <>
@@ -284,7 +288,7 @@ export default function Home() {
                     disabled={busy}
                     onClick={() => void authenticate("google")}
                   >
-                    Continue with Google
+                    {pending === "google" ? "Opening Google…" : "Continue with Google"}
                   </button>
                 </>
               )}

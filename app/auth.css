@@ -1,9 +1,3 @@
-.auth-loading {
-  margin: 0;
-  padding: 72px 24px;
-  text-align: center;
-  color: var(--ink);
-}
 .auth-title {
   margin: 0;
   font-size: 20px;
@@ -27,4 +21,24 @@
 .login-form .status {
   color: var(--ink);
   overflow-wrap: anywhere;
+}
+.login-fields[data-pending="true"] :is(input, button):disabled {
+  cursor: wait;
+  opacity: 0.58;
+}
+.login-fields[data-pending="true"] .primary:disabled {
+  opacity: 1;
+}
+.login .login-fields :is(label, .text-button, .signup, .web-login-heading p) {
+  font-size: 15px;
+}
+.lobby-preview[data-layout] .layout-switch {
+  top: max(8px, env(safe-area-inset-top));
+}
+.lobby-preview[data-layout="web"]:has(.prototype) .layout-switch {
+  top: auto;
+}
+.lobby-preview[data-layout="mobile"]:has(.login) .layout-switch {
+  right: max(8px, calc((100vw - 390px) / 2 + 8px));
+  min-height: 44px;
 }

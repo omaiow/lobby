@@ -1,0 +1,115 @@
+.lobby-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100svh;
+  padding: 64px 20px;
+  text-align: center;
+  color: var(--ink);
+}
+.load-print {
+  transform: rotate(-9deg);
+  margin-bottom: 20px;
+}
+.load-print svg {
+  display: block;
+  width: clamp(76px, 12svh, 112px);
+  height: auto;
+}
+.load-brand {
+  font: 700 clamp(50px, 8svh, 72px)/1 var(--wordmark);
+  letter-spacing: -0.04em;
+}
+.lobby-loading p {
+  margin: 16px 0 0;
+  color: var(--ink);
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.load-track {
+  margin-top: 28px;
+  width: 148px;
+  height: 4px;
+  border-radius: 8px;
+  background: var(--line-strong);
+  overflow: hidden;
+}
+.load-track::before {
+  content: "";
+  display: block;
+  height: 100%;
+  width: 40%;
+  margin: auto;
+  background: var(--primary);
+  border-radius: inherit;
+}
+.load-recovery {
+  width: min(100%, 320px);
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+  overflow-wrap: anywhere;
+}
+.load-recovery h1 {
+  font-size: 21px;
+  margin: 0;
+}
+.load-recovery p {
+  margin: 0 0 10px;
+}
+.load-recovery .secondary {
+  min-height: 44px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lobby-loading[data-failed="false"] .load-print {
+    animation: load-press 1.6s ease-in-out 3;
+  }
+  .load-track::before {
+    animation: load-shift 1.35s ease-in-out infinite alternate;
+  }
+}
+@keyframes load-press {
+  0%,
+  60%,
+  100% {
+    transform: rotate(-9deg);
+  }
+  25% {
+    transform: translateY(-7px) rotate(3deg);
+  }
+  42% {
+    transform: translateY(1px) rotate(-10deg) scale(0.96);
+  }
+}
+@keyframes load-shift {
+  from {
+    transform: translateX(-75%);
+  }
+  to {
+    transform: translateX(75%);
+  }
+}
+@media (min-width: 1024px) and (min-height: 650px) {
+  .lobby-loading .load-print svg {
+    width: 148px;
+  }
+  .lobby-loading .load-brand {
+    font-size: 88px;
+  }
+  .lobby-loading p {
+    font-size: 18px;
+  }
+  .lobby-loading .load-track {
+    width: 210px;
+    height: 5px;
+  }
+}
+.lobby-loading :is(h1, p):focus {
+  outline: none;
+}
+.lobby-loading button:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 4px;
+}
