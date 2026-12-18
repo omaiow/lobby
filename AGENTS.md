@@ -7,10 +7,12 @@ Lobby is an esports community app: sessions with RSVP and waitlists, setups pled
 - The spec is in `fsd/Lobby FSD v0.5.docx` (full, 56 pages) and `fsd/Lobby FSD v0.5 (Condensed).docx` (29 pages). Read the full FSD first.
 - Section 10 of the FSD lists OI-01 through OI-08. OI-01 is resolved. OI-02 (course code), OI-03 (developer roles), OI-07 (score confirmation timing), and OI-08 (setup pledges and waitlist priority) are among the open items.
 
-## Stack (planned)
+- Signed-in sessions use Supabase and /api/lobby. See DEPLOY.md for configuration and pilot limits. Keep demo data isolated.
+
+## Stack
 - Next.js PWA
 - Supabase (Postgres, auth, storage)
-- Deployed on Vercel
+- Deployment target is Vercel
 
 ## Design
 - Source of truth: Figma file `bpRbSe00RjvHacr3arcsHg` ("Lobby — Wireframes"). Includes a functional prototype with login, most played, friends, team creation, TO setup, and a website version.

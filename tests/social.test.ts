@@ -1,0 +1,113 @@
+﻿import { test } from "node:test";
+import assert from "node:assert/strict";
+import { applySocial, emptySocial, redactSocial } from "../app/social-live";
+import type { LiveState, LiveSession } from "../app/live-types";
+
+function fixture() {
+  const profiles = Object.fromEntries(
+    Array.from({ length: 11 }, (_, i) => [
+      String(i),
+      { id: String(i), name: "Player " + i, region: "Manila", games: ["Valorant"], handles: {} },
+    ]),
+  );
+  const event: LiveSession = {
+    id: "x",
+    clubId: "club",
+    hostId: "10",
+    game: "Valorant",
+    name: "Cup",
+    online: true,
+    venue: "Online",
+    start: Date.now(),
+    end: Date.now() + 60000,
+    teamSize: 5,
+    fixed: true,
+    capacity: 2,
+    setups: 0,
+    ratio: 1,
+    fee: 0,
+    stamp: false,
+    rsvps: [],
+    format: "Single elimination",
+  };
+  const state: LiveState = {
+    profiles,
+    notifications: [],
+    social: emptySocial(),
+    sessions: [event],
+    clubs: [
+      {
+        id: "club",
+        admin: "10",
+        organizers: [],
+        members: ["10"],
+        requests: [],
+        games: ["Valorant"],
+        name: "Club",
+        approval: false,
+        location: "Manila",
+        description: "",
+      },
+    ],
+  };
+  const act = (uid: number, type: string, args = {}) =>
+    applySocial(state, String(uid), { type: "social." + type, session: "x", ...args });
+  return { state, event, act };
+}
+test("requester cannot self-accept or inspect unrelated requests", () => {
+  const { state, act } = fixture();
+  act(1, "request", { player: "2" });
+  assert.throws(() => act(1, "accept", { player: "2" }));
+  const copy = structuredClone(state);
+  redactSocial(copy, "3");
+  assert.equal(copy.social.friends.length, 0);
+  act(2, "accept", { player: "1" });
+  assert.equal(state.social.friends[0].accepted, true);
+});
+test("registration, readiness, party privacy, veto and double confirmation", () => {
+  const { state, event, act } = fixture();
+  for (const captain of [0, 5]) {
+    const create = { game: "Valorant", name: "Team " + captain, tag: captain ? "BB" : "AA" };
+    const team = act(captain, "create", create);
+    assert.throws(() => act(10, "create", create));
+    assert.throws(() => act(10, "invite", { team, player: "3" }));
+    const players = Array.from({ length: 5 }, (_, i) => String(captain + i));
+    for (const player of players.slice(1)) {
+      act(captain, "invite", { team, player });
+      act(Number(player), "join", { team });
+    }
+    assert.throws(() => act(captain, "register", { team, players: players.slice(1) }));
+    act(captain, "register", { team, players });
+    for (const id of players) act(Number(id), "confirm", { team });
+    assert.throws(() => act(captain, "confirm", { team }));
+  }
+  assert.equal(event.rsvps.length, 10);
+  assert.throws(() => act(0, "start"));
+  act(10, "start");
+  const match = state.social.rooms[0],
+    room = match.id;
+  act(0, "code", { room, code: "secret" });
+  const copy = structuredClone(state);
+  redactSocial(copy, "10");
+  assert.equal(copy.social.rooms[0].code, undefined);
+  assert.throws(() => act(5, "veto", { room, map: "Bind" }));
+  ["Ascent", "Bind", "Haven", "Lotus"].forEach((map, i) => act(i % 2 ? 5 : 0, "veto", { room, map }));
+  const scores = [
+    [13, 8],
+    [13, 10],
+  ];
+  assert.throws(() => act(0, "report", { room, scores }));
+  for (let i = 0; i < 10; i++) act(i, "ready", { room });
+  assert.throws(() => act(0, "report", { room, scores: [...scores, [13, 1]] }));
+  act(0, "report", { room, scores });
+  const report = JSON.stringify(match.report);
+  assert.throws(() => act(0, "verify", { room, report }));
+  assert.throws(() => act(5, "verify", { room, report: "stale" }));
+  act(5, "verify", { room, report });
+  assert.throws(() => act(5, "verify", { room, report }));
+  assert.deepEqual(
+    state.social.teams.map((t) => t.rating),
+    [1516, 1484],
+  );
+  assert.equal(match.code, undefined);
+});

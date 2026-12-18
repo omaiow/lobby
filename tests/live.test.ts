@@ -1,0 +1,99 @@
+﻿import { test } from "node:test";
+import assert from "node:assert/strict";
+import { applyAction, emptyState, settle, visibleState } from "../app/live-state";
+
+function fixture() {
+  const state = emptyState();
+  const ids = Array.from({ length: 4 }, () => crypto.randomUUID());
+  const [host, first, second, third] = ids;
+  const games = ["Tekken 8"];
+  ids.forEach((uid, i) =>
+    applyAction(state, uid, {
+      type: "profile",
+      games,
+      handles: {},
+      name: "player" + i,
+      region: "Manila",
+    }),
+  );
+  applyAction(state, host, {
+    type: "club",
+    name: "Manila locals",
+    games,
+    approval: true,
+    location: "Manila",
+    description: "",
+  });
+  const clubId = state.clubs[0].id;
+  const input = {
+    type: "session",
+    name: "Friday locals",
+    clubId,
+    game: games[0],
+    online: true,
+    lobby: "secret",
+    venue: "",
+    start: Date.now() + 100000,
+    end: Date.now() + 1000000,
+    fee: 0,
+    fixed: true,
+    capacity: 1,
+    setups: 0,
+    ratio: 4,
+    format: "Single elimination",
+    teamSize: 1,
+    stamp: true,
+  };
+  applyAction(state, host, input);
+  const sessionId = state.sessions[0].id;
+  return { state, host, first, second, third, input, sessionId, clubId };
+}
+test("approval, organizer grants, role revocation and profile uniqueness", () => {
+  const { state, host, first, second, input, clubId } = fixture();
+  assert.throws(() => applyAction(state, first, input));
+  assert.throws(() =>
+    applyAction(state, first, { ...state.profiles[first], name: " PLAYER0 ", type: "profile" }),
+  );
+  applyAction(state, first, { type: "join", clubId });
+  assert.deepEqual(visibleState(state, second).clubs[0].requests, []);
+  applyAction(state, host, { type: "approve", clubId, userId: first });
+  applyAction(state, host, { type: "role", clubId, userId: first, promote: true });
+  applyAction(state, first, input);
+  assert.equal(state.sessions.length, 2);
+  applyAction(state, host, { type: "remove", clubId, userId: first });
+  assert.throws(() => applyAction(state, first, input));
+  assert.throws(() => applyAction(state, host, { type: "leave", clubId }));
+});
+test("waitlist promotions use FIFO and private details are redacted", () => {
+  const { state, first, second, third, sessionId } = fixture();
+  const join = { type: "rsvp", sessionId };
+  for (const id of [first, second, third]) applyAction(state, id, join);
+  assert.throws(() => applyAction(state, first, join));
+  assert.equal(visibleState(state, second).sessions[0].lobby, undefined);
+  assert.equal(visibleState(state, first).sessions[0].lobby, "secret");
+  applyAction(state, first, { type: "cancel", sessionId });
+  assert.equal(visibleState(state, first).sessions[0].lobby, undefined);
+  assert.equal(visibleState(state, second).sessions[0].lobby, "secret");
+  assert.deepEqual(
+    state.sessions[0].rsvps.map((r) => r.status),
+    ["going", "waitlist"],
+  );
+  assert.equal(visibleState(state, third).notifications.length, 0);
+  assert.equal(visibleState(state, second).notifications.length, 1);
+  assert.equal(settle(state), true);
+  assert.equal(settle(state), false);
+});
+test("pledges expand capacity, bad input fails and confirmed check-ins cannot cancel", () => {
+  const { state, host, first, second, input } = fixture();
+  applyAction(state, host, { ...input, online: false, venue: "Hall", fixed: false });
+  const s = state.sessions[0],
+    join = { type: "rsvp", sessionId: s.id };
+  applyAction(state, first, join);
+  assert.equal(s.rsvps[0].status, "waitlist");
+  assert.throws(() => applyAction(state, second, { ...join, setup: { controllers: 10 } }));
+  applyAction(state, second, { ...join, setup: { platform: "PC", display: "monitor", controllers: 2 } });
+  assert.equal(s.capacity, 4);
+  assert.ok(s.rsvps.every((r) => r.status === "going"));
+  applyAction(state, host, { type: "comp:check", sessionId: s.id, userId: first, value: true });
+  assert.throws(() => applyAction(state, first, { type: "cancel", sessionId: s.id }));
+});

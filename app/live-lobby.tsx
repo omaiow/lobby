@@ -1,0 +1,887 @@
+﻿"use client";
+
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import type { User } from "@supabase/supabase-js";
+import { getSupabase } from "./auth-client";
+import { uploadImage } from "./auth-upload";
+import { games, gameLabel, gameArt, gameBanners } from "./catalog";
+import { LiveCompetition } from "./live-competition";
+import { LivePassport, LiveProfile, LiveRankings } from "./live-profile";
+import { LiveSocial } from "./live-social";
+import { teamGame } from "./social-live";
+import {
+  isOrganizer,
+  type Club,
+  type LiveProps,
+  type LiveSession,
+  type LiveState,
+  type LiveAction,
+} from "./live-types";
+import { Stamp } from "./stamp";
+import "./live.css";
+
+type Props = { user: User; layout: "web" | "mobile"; onExit: () => void };
+const date = (n: number) =>
+  new Date(n).toLocaleString("en-PH", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+const day = (n: number) => new Date(n).toLocaleDateString("sv-SE");
+const message = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
+const tabs = ["Discover", "Sessions", "Friends", "Teams", "Rankings", "Passport", "Profile"];
+const icons = ["compass", "calendar", "friends", "capacity-users", "trophy", "ticket", "profile"];
+function go(page: string, id = "") {
+  window.location.hash = page + (id ? "/" + id : "");
+}
+function useLobby() {
+  const [state, setState] = useState<LiveState>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [offline, setOffline] = useState("");
+  const [claimed, setClaimed] = useState<string>();
+  const revision = useRef(-1);
+  const [, setMinute] = useState(0);
+  const request = useCallback(async (action?: LiveAction) => {
+    const client = getSupabase();
+    const token = (await client?.auth.getSession())?.data.session?.access_token;
+    if (!token) throw new Error("Please sign in again.");
+    const response = await fetch("/api/lobby", {
+      method: action ? "POST" : "GET",
+      cache: "no-store",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + token,
+        "x-lobby-revision": String(revision.current),
+      },
+      body: action ? JSON.stringify(action) : undefined,
+      signal: AbortSignal.timeout(20000),
+    });
+    if (response.status === 204) return;
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error || "Could not connect to Lobby.");
+    if (payload.revision > revision.current) {
+      revision.current = payload.revision;
+      setState(payload.state);
+    }
+    return payload.result;
+  }, []);
+  const refresh = useCallback(
+    () =>
+      request()
+        .then(() => setOffline(""))
+        .catch((e) => setOffline(message(e))),
+    [request],
+  );
+  useEffect(() => {
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    async function poll() {
+      if (!document.hidden) {
+        setMinute(Math.floor(Date.now() / 60000));
+        await refresh();
+      }
+      if (!stopped) timer = setTimeout(poll, location.hash.startsWith("#Session/") ? 1500 : 7000);
+    }
+    void poll();
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [refresh]);
+  const send = useCallback(
+    async (action: LiveAction) => {
+      if (action.type === "comp:qr") return request(action);
+      setError("");
+      setBusy(true);
+      try {
+        const result = await request(action);
+        if (action.type === "comp:claim" && result?.collected) setClaimed(String(action.sessionId));
+        return result;
+      } catch (e) {
+        setError(message(e));
+        throw e;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [request],
+  );
+  return { state, busy, error, setError, offline, refresh, send, claimed, setClaimed };
+}
+
+export function LiveLobby({ user, layout, onExit }: Props) {
+  const { state, busy, error, setError, offline, refresh, send, claimed, setClaimed } = useLobby();
+  const [route, setRoute] = useState(() => window.location.hash.slice(1));
+  const [page, id] = route.split("/");
+  const uid = user.id;
+  useEffect(() => {
+    const change = () => {
+      setRoute(window.location.hash.slice(1));
+      setError("");
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", change);
+    return () => window.removeEventListener("hashchange", change);
+  }, [setError]);
+  const me = state?.profiles[uid];
+  const session = state?.sessions.find((s) => s.id === id);
+  const club = state?.clubs.find((c) => c.id === id);
+  const award = state?.sessions.find((s) => s.id === claimed);
+  const unread = state?.notifications.filter((n) => !n.read).length || 0;
+  const label = page || "Discover";
+  const group = label === "Teams" ? "Friends" : label === "Passport" ? "Profile" : label;
+  const subTabs =
+    group === "Friends" ? ["Friends", "Teams"] : group === "Profile" ? ["Profile", "Passport"] : [];
+  const shared = { state: state!, uid, busy, send };
+  const profileProps = {
+    ...shared,
+    onExit,
+    openSession: (key: string) => go("Session", key),
+    openPlayer: (key: string) => go("Player", key),
+  };
+  const signOut = () => {
+    history.replaceState(null, "", location.pathname);
+    onExit();
+  };
+  function content() {
+    if (!state)
+      return (
+        <div className="panel stack">
+          <p>{offline || "Loading Lobby…"}</p>
+          <button onClick={refresh}>Retry</button>
+          <button onClick={signOut}>Sign out</button>
+        </div>
+      );
+    if (!me) return <LiveProfile {...profileProps} onExit={signOut} />;
+    if (award)
+      return (
+        <section className="stack me-collected" data-screen="Stamp collected">
+          <div className="me-celebration">
+            <div className="passport-stamps">
+              <Stamp
+                title={award.name}
+                date={date(award.start)}
+                art={award.art || gameArt[award.game]}
+              />
+            </div>
+          </div>
+          <b className="me-label">STAMP COLLECTED</b>
+          <h2>{award.name}</h2>
+          <p>{date(award.start)}</p>
+          <button
+            className="primary"
+            onClick={() => {
+              setClaimed(undefined);
+              go("Passport");
+            }}
+          >
+            View Passport
+          </button>
+        </section>
+      );
+    switch (label) {
+      case "Club":
+        return club ? <Community {...shared} club={club} /> : <p>Community not found.</p>;
+      case "NewClub":
+        return <CreateClub {...shared} />;
+      case "NewSession":
+        return <CreateSession {...shared} clubId={id} />;
+      case "Session":
+        return session ? <Detail {...shared} session={session} /> : <p>Session not found.</p>;
+      case "Friends":
+      case "Teams":
+        return <LiveSocial {...shared} view={label} />;
+      case "Player":
+      case "Profile":
+        if (label === "Player" && !Object.hasOwn(state.profiles, id)) return <p>Player not found.</p>;
+        return <LiveProfile {...profileProps} userId={label === "Player" ? id : uid} onExit={signOut} />;
+      case "Rankings":
+        return <LiveRankings {...profileProps} />;
+      case "Passport":
+        return <LivePassport {...profileProps} />;
+      case "Inbox":
+        return (
+          <>
+            <div className="row">
+              <h1>Notifications</h1>
+              <button
+                disabled={!unread || busy}
+                onClick={() => void send({ type: "read" }).catch(() => {})}
+              >
+                Mark all read
+              </button>
+            </div>
+            {!state.notifications.length && <p>No notifications yet.</p>}
+            {state.notifications.map((n) => (
+              <article className="panel stack" key={n.id}>
+                <small>
+                  {!n.read && "● "}
+                  {date(n.at)}
+                </small>
+                {n.text}
+                {n.sessionId && <button onClick={() => go("Session", n.sessionId)}>Open session</button>}
+              </article>
+            ))}
+          </>
+        );
+      default:
+        return <Browse {...shared} mine={label === "Sessions"} />;
+    }
+  }
+  return (
+    <div className="live" data-mode={layout}>
+      <header className="live-header">
+        <button
+          className="live-wordmark"
+          onClick={() => {
+            setClaimed(undefined);
+            go("Discover");
+          }}
+        >
+          Lobby
+        </button>
+        {me && (
+          <button
+            onClick={() => {
+              setClaimed(undefined);
+              go("Inbox");
+            }}
+          >
+            Inbox{unread ? " · " + unread : ""}
+          </button>
+        )}
+      </header>
+      {me && (
+        <nav aria-label="Main navigation">
+          {tabs.map((tab, i) => (
+            <button
+              data-secondary={tab === "Teams" || tab === "Passport"}
+              data-active={group === tab}
+              key={tab}
+              aria-current={tab === label ? "page" : undefined}
+              onClick={() => {
+                setClaimed(undefined);
+                go(tab);
+              }}
+            >
+              <img alt="" width="20" height="20" src={"/lobby/ui/" + icons[i] + ".svg"} />
+              {tab}
+            </button>
+          ))}
+        </nav>
+      )}
+      {me && !award && subTabs.length > 0 && (
+        <div className="live-subtabs">
+          {subTabs.map((tab) => (
+            <button key={tab} aria-pressed={label === tab} onClick={() => go(tab)}>
+              {tab}
+            </button>
+          ))}
+        </div>
+      )}
+      {state && offline && (
+        <p role="status" className="panel">
+          Sync paused. {offline}
+        </p>
+      )}
+      {error && (
+        <div role="alert" className="live-error row">
+          <span>{error}</span>
+          <button onClick={() => setError("")}>Dismiss</button>
+        </div>
+      )}
+      <main key={route} className="stack live-main">
+        {content()}
+      </main>
+    </div>
+  );
+}
+
+function Cards({ state, list }: { state: LiveState; list: LiveSession[] }) {
+  if (!list.length) return <p className="muted">No sessions here yet.</p>;
+  return (
+    <div className="live-cards">
+      {list.map((s) => (
+        <button className="live-event" key={s.id} onClick={() => go("Session", s.id)}>
+          <img src={"/lobby/" + gameBanners[s.game]} alt="" />
+          <span>
+            <small>
+              {gameLabel(s.game)} · {s.venue}
+            </small>
+            <strong>{s.name}</strong>
+            {date(s.start)}
+            <small>
+              {state.clubs.find((c) => c.id === s.clubId)?.name} · {count(s)} / {s.capacity}{" "}
+              {s.teamSize > 1 ? "teams" : "going"}
+            </small>
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+const count = (s: LiveSession) => s.rsvps.filter((r) => r.status === "going").length / s.teamSize;
+const fold = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+function Browse({ state, uid, mine }: LiveProps & { mine: boolean }) {
+  const [q, query] = useState(""),
+    [when, setWhen] = useState(""),
+    [game, choose] = useState(""),
+    [place, location] = useState("");
+  const [past, showPast] = useState(false);
+  const clubs = state.clubs.filter(
+    (c) =>
+      (!game || c.games.includes(game)) &&
+      fold([c.name, c.location, ...c.games].join(" ")).includes(fold(q)) &&
+      fold(c.location).includes(fold(place)),
+  );
+  const list = state.sessions
+    .filter(
+      (s) =>
+        (past ? s.end <= Date.now() : s.end > Date.now()) &&
+        (!game || s.game === game) &&
+        (!when || day(s.start) === when) &&
+        (!mine || isOrganizer(state, uid, s) || s.rsvps.some((r) => r.userId === uid)) &&
+        (s.online || fold(s.venue).includes(fold(place))) &&
+        fold(
+          [
+            s.name,
+            s.game,
+            gameLabel(s.game),
+            s.venue,
+            state.clubs.find((c) => c.id === s.clubId)?.name,
+          ].join(" "),
+        ).includes(fold(q)),
+    )
+    .sort((a, b) => (past ? b.start - a.start : a.start - b.start));
+  return (
+    <>
+      <div className="row">
+        <h1>{mine ? "My sessions" : "Discover"}</h1>
+        <button onClick={() => go("NewClub")}>New community</button>
+        <button className="primary" onClick={() => go("NewSession")}>
+          Create session
+        </button>
+      </div>
+      <div className="live-search">
+        <input
+          aria-label="Search"
+          type="search"
+          value={q}
+          onChange={(e) => query(e.target.value)}
+          placeholder="Search games, communities, sessions"
+        />
+        <input
+          aria-label="Location"
+          placeholder="Location"
+          value={place}
+          onChange={(e) => location(e.target.value)}
+        />
+        <input aria-label="Date" type="date" value={when} onChange={(e) => setWhen(e.target.value)} />
+      </div>
+      <div className="filter-strip">
+        {["", ...games].map((g) => (
+          <button key={g} aria-pressed={game === g} onClick={() => choose(g)}>
+            {gameLabel(g) || "All games"}
+          </button>
+        ))}
+      </div>
+      <div className="row">
+        <h2>{past ? "Past sessions" : "Upcoming sessions"}</h2>
+        <button onClick={() => showPast(!past)}>{past ? "Upcoming" : "Past"}</button>
+      </div>
+      <Cards state={state} list={list} />
+      <h2>{mine ? "My communities" : "Communities"}</h2>
+      <div className="live-cards">
+        {clubs
+          .filter((c) => !mine || c.members.includes(uid))
+          .map((c) => (
+            <button className="live-event" key={c.id} onClick={() => go("Club", c.id)}>
+              <img src={c.logo || "/lobby/" + gameBanners[c.games[0]]} alt="" />
+              <span>
+                <strong>{c.name}</strong>
+                <small>
+                  {c.location} · {c.members.length} members
+                </small>
+                {c.games.map(gameLabel).join(", ")}
+              </span>
+            </button>
+          ))}
+      </div>
+      {!clubs.length && <p>No matching communities. Create one to host your first session.</p>}
+    </>
+  );
+}
+
+function CreateClub({ send, busy }: LiveProps) {
+  const [error, setError] = useState(""),
+    [saving, save] = useState(false);
+  async function create(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    save(true);
+    setError("");
+    try {
+      const f = new FormData(e.currentTarget),
+        logo = f.get("logo") as File;
+      const { id } = await send({
+        type: "club",
+        name: f.get("name"),
+        location: f.get("location"),
+        description: f.get("description"),
+        approval: f.has("approval"),
+        games: f.getAll("game"),
+        logo: logo.size ? await uploadImage(logo) : "",
+      });
+      go("Club", id);
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      save(false);
+    }
+  }
+  return (
+    <form className="panel stack" onSubmit={create}>
+      <h1>New community</h1>
+      <label>
+        Name
+        <input name="name" minLength={3} maxLength={48} required />
+      </label>
+      <label>
+        Location
+        <input name="location" placeholder="City or online" maxLength={100} required />
+      </label>
+      <label>
+        Description
+        <textarea name="description" maxLength={500} />
+      </label>
+      <label>
+        Logo
+        <input name="logo" type="file" accept="image/jpeg,image/png" />
+      </label>
+      <fieldset>
+        <legend>Games · choose at least one</legend>
+        <div className="row">
+          {games.map((g) => (
+            <label key={g}>
+              <input type="checkbox" name="game" value={g} />
+              {gameLabel(g)}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <label>
+        <input name="approval" type="checkbox" />
+        Require approval to join
+      </label>
+      {error && <p role="alert">{error}</p>}
+      <button disabled={busy || saving} className="primary">
+        Create community
+      </button>
+    </form>
+  );
+}
+function Community({ club, state, uid, send, busy }: LiveProps & { club: Club }) {
+  const admin = club.admin === uid;
+  const manage = admin || club.organizers.includes(uid);
+  const joined = club.members.includes(uid),
+    pending = club.requests.includes(uid);
+  const act = (type: string, userId?: string, promote?: boolean) =>
+    void send({ type, clubId: club.id, userId, promote }).catch(() => {});
+  return (
+    <>
+      <div className="row">
+        {club.logo && <img className="live-logo" src={club.logo} alt="" />}
+        <h1>{club.name}</h1>
+        {!admin && (
+          <button disabled={busy} onClick={() => act(joined || pending ? "leave" : "join")}>
+            {joined
+              ? "Leave community"
+              : pending
+                ? "Cancel request"
+                : club.approval
+                  ? "Request to join"
+                  : "Join"}
+          </button>
+        )}
+        {manage && (
+          <button className="primary" onClick={() => go("NewSession", club.id)}>
+            Create session
+          </button>
+        )}
+      </div>
+      <p>
+        {club.location} · {club.games.map(gameLabel).join(", ")}
+      </p>
+      <p>{club.description}</p>
+      {manage && (
+        <form
+          className="row"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const form = e.currentTarget;
+            void send({ type: "announce", clubId: club.id, message: new FormData(form).get("message") })
+              .then(() => form.reset())
+              .catch(() => {});
+          }}
+        >
+          <input
+            required
+            name="message"
+            aria-label="Announcement"
+            maxLength={400}
+            placeholder="Message all members"
+          />
+          <button disabled={busy}>Announce</button>
+        </form>
+      )}
+      <h2>Sessions</h2>
+      <Cards state={state} list={state.sessions.filter((s) => s.clubId === club.id)} />
+      {manage && club.requests.length > 0 && (
+        <section className="panel stack">
+          <h2>Requests</h2>
+          {club.requests.map((key) => (
+            <div className="row" key={key}>
+              {state.profiles[key]?.name}
+              <button disabled={busy} onClick={() => act("approve", key)}>
+                Approve
+              </button>
+              <button disabled={busy} onClick={() => act("decline", key)}>
+                Decline
+              </button>
+            </div>
+          ))}
+        </section>
+      )}
+      <section className="panel stack">
+        <h2>Members · {club.members.length}</h2>
+        {club.members.map((key) => (
+          <div className="row" key={key}>
+            <button onClick={() => go("Player", key)}>{state.profiles[key]?.name}</button>
+            {club.admin === key ? "Admin" : club.organizers.includes(key) ? "Organizer" : "Player"}
+            {admin && key !== uid && (
+              <>
+                <button disabled={busy} onClick={() => act("role", key, !club.organizers.includes(key))}>
+                  {club.organizers.includes(key) ? "Make player" : "Make organizer"}
+                </button>
+                <button
+                  disabled={busy}
+                  onClick={() => {
+                    if (window.confirm("Remove this community member?")) act("remove", key);
+                  }}
+                >
+                  Remove
+                </button>
+              </>
+            )}
+          </div>
+        ))}
+      </section>
+    </>
+  );
+}
+
+function CreateSession({ state, uid, clubId, send, busy }: LiveProps & { clubId: string }) {
+  const clubs = state.clubs.filter((c) => c.admin === uid || c.organizers.includes(uid));
+  const [cid, choose] = useState(clubId || clubs[0]?.id);
+  const club = clubs.find((c) => c.id === cid);
+  const [game, setGame] = useState(club?.games[0]);
+  const [online, setOnline] = useState(false),
+    [teams, setTeams] = useState(false),
+    [fixed, setFixed] = useState(true),
+    [stamp, setStamp] = useState(true);
+  const [error, setError] = useState(""),
+    [working, save] = useState(false);
+  if (!club)
+    return (
+      <section className="panel stack">
+        <h1>Host a session</h1>
+        <p>Create a community or ask an admin to make you an organizer first.</p>
+        <button className="primary" onClick={() => go("NewClub")}>
+          Create community
+        </button>
+      </section>
+    );
+  async function create(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError("");
+    save(true);
+    try {
+      const f = new FormData(e.currentTarget),
+        file = f.get("art") as File | null;
+      const result = await send({
+        type: "session",
+        clubId: cid,
+        name: f.get("name"),
+        online,
+        game,
+        stamp,
+        venue: f.get("venue") || "",
+        lobby: f.get("lobby") || "",
+        start: Date.parse(String(f.get("start"))),
+        end: Date.parse(String(f.get("end"))),
+        fee: Number(f.get("fee")),
+        fixed: teams || fixed,
+        capacity: Number(f.get("capacity") || 1),
+        setups: Number(f.get("setups")),
+        ratio: Number(f.get("ratio") || 4),
+        format: teams ? "Single elimination" : f.get("format"),
+        teamSize: teams ? 5 : 1,
+        art: file?.size ? await uploadImage(file, true) : "",
+      });
+      go("Session", result.id);
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      save(false);
+    }
+  }
+  return (
+    <form className="panel stack" onSubmit={create}>
+      <h1>New session</h1>
+      <label>
+        Community
+        <select
+          value={cid}
+          onChange={(e) => {
+            choose(e.target.value);
+            setGame(clubs.find((c) => c.id === e.target.value)!.games[0]);
+            setTeams(false);
+          }}
+        >
+          {clubs.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Event name
+        <input name="name" minLength={3} maxLength={72} required />
+      </label>
+      <label>
+        Game
+        <select
+          value={game}
+          onChange={(e) => {
+            setGame(e.target.value);
+            setTeams(false);
+          }}
+        >
+          {club.games.map((g) => (
+            <option key={g}>{g}</option>
+          ))}
+        </select>
+      </label>
+      {teamGame(game) && (
+        <label>
+          <input type="checkbox" checked={teams} onChange={(e) => setTeams(e.target.checked)} />
+          5v5 team tournament · single elimination
+        </label>
+      )}
+      {!teams && (
+        <label>
+          Format
+          <select name="format">
+            <option>Single elimination</option>
+            <option>Round robin</option>
+            <option>Casual</option>
+          </select>
+        </label>
+      )}
+      <label>
+        <input type="checkbox" checked={online} onChange={(e) => setOnline(e.target.checked)} />
+        Online session
+      </label>
+      {online ? (
+        <label>
+          Private lobby details
+          <input key="lobby" name="lobby" required maxLength={300} />
+        </label>
+      ) : (
+        <label>
+          Venue
+          <input key="venue" name="venue" maxLength={160} required />
+        </label>
+      )}
+      <div className="row">
+        <label>
+          Starts · local time
+          <input name="start" type="datetime-local" required />
+        </label>
+        <label>
+          Ends · local time
+          <input name="end" type="datetime-local" required />
+        </label>
+      </div>
+      <label>
+        Entry fee (₱) · paid outside Lobby
+        <input type="number" name="fee" defaultValue={0} min={0} step=".01" required />
+      </label>
+      {!teams && (
+        <label>
+          <input type="checkbox" checked={fixed} onChange={(e) => setFixed(e.target.checked)} />
+          Fixed capacity
+        </label>
+      )}
+      {teams || fixed ? (
+        <label>
+          Maximum {teams ? "teams" : "players"}
+          <input
+            type="number"
+            name="capacity"
+            min={teams ? 2 : 1}
+            max={1024}
+            defaultValue={16}
+            required
+          />
+        </label>
+      ) : (
+        <div className="row">
+          <label>
+            Venue setups
+            <input name="setups" type="number" defaultValue={1} min={0} max={64} required />
+          </label>
+          <label>
+            Players per setup
+            <input type="number" name="ratio" min={1} max={32} defaultValue={4} required />
+          </label>
+        </div>
+      )}
+      <label>
+        <input type="checkbox" checked={stamp} onChange={(e) => setStamp(e.target.checked)} />
+        Enable Passport stamp
+      </label>
+      {stamp && (
+        <label>
+          Custom stamp · optional square JPG or PNG, 512px minimum
+          <input name="art" type="file" accept="image/png,image/jpeg" />
+        </label>
+      )}
+      {error && <p role="alert">{error}</p>}
+      <button disabled={working || busy} className="primary">
+        Publish session
+      </button>
+    </form>
+  );
+}
+
+function Detail(props: LiveProps & { session: LiveSession }) {
+  const { session: s, state, uid, send, busy } = props;
+  const organizer = isOrganizer(state, uid, s),
+    club = state.clubs.find((c) => c.id === s.clubId);
+  const mine = s.rsvps.find((r) => r.userId === uid);
+  const [pledge, offer] = useState(false);
+  const [share, shared] = useState("");
+  return (
+    <>
+      <img className="live-banner" src={"/lobby/" + gameBanners[s.game]} alt="" />
+      <div className="row">
+        <h1>{s.name}</h1>
+        <button
+          onClick={() =>
+            void navigator.clipboard
+              .writeText(location.href)
+              .then(() => shared("Link copied"))
+              .catch(() => shared(location.href))
+          }
+        >
+          {share || "Copy link"}
+        </button>
+      </div>
+      <div className="row">
+        <button onClick={() => go("Club", s.clubId)}>{club?.name}</button>
+        {s.game} · {s.format}
+      </div>
+      <p>
+        {date(s.start)} – {date(s.end)} · {s.venue} · {s.fee ? "₱" + s.fee : "Free"}
+      </p>
+      {s.lobby && <p className="panel">Private lobby · {s.lobby}</p>}
+      <section className="panel stack">
+        <strong>
+          {count(s)} / {s.capacity} {s.teamSize > 1 ? "teams" : "spots filled"} ·{" "}
+          {s.rsvps.filter((r) => r.status === "waitlist").length} waiting
+        </strong>
+        <progress max={Math.max(1, s.capacity)} value={count(s)} aria-label="Spots filled" />
+        {s.teamSize === 1 &&
+          (mine ? (
+            <div className="row">
+              <b>
+                {mine.checkedIn ? "Checked in" : mine.status === "waitlist" ? "Waitlisted" : "Going"}
+              </b>
+              {mine.paid && "Paid"}
+              {!mine.checkedIn && s.end > Date.now() && (
+                <button
+                  disabled={busy}
+                  onClick={() => void send({ type: "cancel", sessionId: s.id }).catch(() => {})}
+                >
+                  Cancel RSVP
+                </button>
+              )}
+            </div>
+          ) : s.end > Date.now() ? (
+            <form
+              className="stack"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const f = new FormData(e.currentTarget);
+                void send({
+                  type: "rsvp",
+                  sessionId: s.id,
+                  setup: pledge
+                    ? {
+                        platform: f.get("platform"),
+                        display: f.get("display"),
+                        controllers: Number(f.get("controllers")),
+                      }
+                    : undefined,
+                }).catch(() => {});
+              }}
+            >
+              {!s.online && (
+                <label>
+                  <input type="checkbox" checked={pledge} onChange={(e) => offer(e.target.checked)} />
+                  I’m bringing a setup
+                </label>
+              )}
+              {pledge && (
+                <div className="row">
+                  <label>
+                    Platform
+                    <input name="platform" required />
+                  </label>
+                  <label>
+                    Display
+                    <input name="display" required />
+                  </label>
+                  <label>
+                    Controllers
+                    <input type="number" min={0} max={4} defaultValue={2} name="controllers" required />
+                  </label>
+                </div>
+              )}
+              <button disabled={busy} className="primary">
+                {count(s) >= s.capacity ? "Join waitlist" : "RSVP"}
+              </button>
+            </form>
+          ) : (
+            <p>Session ended</p>
+          ))}
+        <div className="row">
+          {s.rsvps
+            .filter((r) => r.status === "going")
+            .map((r) => (
+              <button key={r.userId} onClick={() => go("Player", r.userId)}>
+                {state.profiles[r.userId]?.name}
+              </button>
+            ))}
+        </div>
+      </section>
+      {s.teamSize > 1 && <LiveSocial {...props} view="Teams" />}
+      <LiveCompetition {...props} organizer={organizer} />
+    </>
+  );
+}

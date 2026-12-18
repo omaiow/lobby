@@ -3,17 +3,13 @@
 import { PlayerPhoto } from "./player-photo";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import "./motion.css";
+import { melee, mlbb, games, fighterGames, gameLabel, gameArt, gameBanners } from "./catalog";
 import { fighters } from "./fighters";
 import { Stamp } from "./stamp";
 import { MobileEventFrame } from "./mobile-event-frames";
 import MobileSocialFrames, { isMobileSocialScreen, useSocialFrames } from "./mobile-social-frames";
 import { WebAccount, WebActivity, WebDashboard, WebDiscoverActions, WebFriends, WebMatchRoom, WebProfile, WebRankings } from "./web-frames";
 
-const melee = "Super Smash Bros. Melee";
-const mlbb = "Mobile Legends: Bang Bang";
-const fighterGames = fighters.map(({ game }) => game);
-const games = [melee, "Tekken 8", "Street Fighter 6", "Counter-Strike 2", "Valorant", mlbb, ...fighterGames];
-const gameLabel = (game: string) => game === melee ? "Melee" : game === mlbb ? "MLBB" : fighters.find(entry => entry.game === game)?.label ?? game;
 const searchable = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 const fightClub = "Manila Fight Club";
 const clubs = [
@@ -44,24 +40,6 @@ const initialSessions: Session[] = [
 const tabs = ["Discover", "My sessions", "Friends", "Rankings", "Profile"] as const;
 const navIcons = ["compass", "calendar", "friends", "trophy", "profile"];
 const gameFilters = ["All games", melee, "Tekken 8", mlbb, "Valorant", "Street Fighter 6", "Counter-Strike 2", ...fighterGames, "In-person", "Online"];
-const gameArt: Record<string, string> = {
-  ...Object.fromEntries(fighters.map(({ game, art }) => [game, art])),
-  [melee]: "melee.png",
-  [mlbb]: "mlbb.png",
-  "Tekken 8": "tekken-8.jpg",
-  "Street Fighter 6": "street-fighter-6.jpg",
-  "Counter-Strike 2": "counter-strike-2.png",
-  Valorant: "valorant.jpg",
-};
-const gameBanners: Record<string, string> = {
-  ...Object.fromEntries(fighters.map(({ game, banner }) => [game, banner])),
-  [melee]: "melee-hero.png",
-  [mlbb]: "mlbb-hero.png",
-  "Tekken 8": "tekken-8-hero.png",
-  "Street Fighter 6": "street-fighter-6-hero.jpg",
-  "Counter-Strike 2": "counter-strike-2-hero.png",
-  Valorant: "valorant-hero.png",
-};
 type Screen = (typeof tabs)[number] | "Community" | "Session details" | "RSVP" | "New session" |
   "Check-in" | "Station board" | "Generate bracket" | "Report score" | "Passport" | "Stamp QR" |
   "Scan stamp" | "Stamp collected" | "Teams" | "Create team" | "Team profile" | "Register team" |

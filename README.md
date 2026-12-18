@@ -9,7 +9,7 @@
 
 ## Local development
 
-Use Node.js 20.9 or later and npm.
+Use Node.js 24 and npm.
 
 ```powershell
 npm ci
@@ -20,7 +20,7 @@ Open http://localhost:3000. Run `npm run build` to verify the production build.
 
 Select **Explore demo** on the login screen to try the prototype without an account.
 Use **Switch to Web** or **Switch to Mobile** to preview the desktop and phone layouts without losing your place.
-The prototype uses in-memory demo data. Sign-in, QR scanning, and organizer/player handoffs are simulated.
+Explore demo keeps its simulated data separate. Sign in to use the Supabase-backed app with persistent clubs, sessions, competitions, friends, teams and stamps. See [deployment and configuration](DEPLOY.md) before signing in. Run `npm test` for the server rules.
 
 ## Game artwork
 

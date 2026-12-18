@@ -1,13 +1,17 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
+import type { Session } from "@supabase/supabase-js";
+import { finishAuthRedirect, getSupabase } from "./auth-client";
+import { LiveLobby } from "./live-lobby";
+import "./auth.css";
 import Prototype from "./prototype";
 import { Stamp, stamps, stampHistory } from "./stamp";
 import "./web-frames.css";
 
 type Layout = "mobile" | "web";
 const desktopQuery = "(min-width: 1024px)";
-const desktopStamps = [...stamps, ...stampHistory.filter(stamp => stamp.game === "Tōkon")];
+const desktopStamps = [...stamps, ...stampHistory.filter((stamp) => stamp.game === "Tōkon")];
 
 function subscribeDesktop(callback: () => void) {
   const query = window.matchMedia(desktopQuery);
@@ -28,85 +32,299 @@ export default function Home() {
   const [layoutOverride, setLayoutOverride] = useState<Layout>();
   const desktop = useSyncExternalStore(subscribeDesktop, desktopSnapshot, mobileServerSnapshot);
   const layout = layoutOverride ?? (desktop ? "web" : "mobile");
-  const [mode, setMode] = useState<"login" | "signup" | "reset">("login");
+  const [mode, setMode] = useState<"login" | "signup" | "reset" | "update">("login");
   const [message, setMessage] = useState("");
-  const title = { login: "Log in", signup: "Create an account", reset: "Send reset link" }[mode];
+  const [session, setSession] = useState<Session | null>(null);
+  const [ready, setReady] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [canSubmit, setCanSubmit] = useState(false);
+  const title = {
+    login: "Log in",
+    signup: "Create an account",
+    reset: "Send reset link",
+    update: "Save password",
+  }[mode];
+
+  useEffect(() => {
+    let active = true;
+    let unsubscribe: (() => void) | undefined;
+    async function initialize() {
+      try {
+        const supabase = getSupabase();
+        if (!supabase) return;
+        try {
+          await finishAuthRedirect(supabase);
+        } catch (error) {
+          if (active) setMessage(error instanceof Error ? error.message : "Please retry sign-in.");
+        }
+        if (!active) return;
+        const recovery = new URLSearchParams(window.location.search).get("recovery") === "1";
+        const { data } = supabase.auth.onAuthStateChange((event, next) => {
+          if (!active) return;
+          setSession(next);
+          if (event === "INITIAL_SESSION") {
+            if (recovery && next) setMode("update");
+            if (recovery && !next) window.history.replaceState(window.history.state, "", "/");
+            setReady(true);
+          }
+          if (event === "SIGNED_OUT") {
+            setMode("login");
+            setCanSubmit(false);
+            setMessage("");
+          }
+        });
+        unsubscribe = () => data.subscription.unsubscribe();
+      } catch (error) {
+        if (active)
+          setMessage(error instanceof Error ? error.message : "Could not restore your session.");
+      }
+    }
+    void initialize().then(() => {
+      if (active && !unsubscribe) setReady(true);
+    });
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
+  }, []);
 
   function switchMode(nextMode: typeof mode) {
     setMode(nextMode);
+    setCanSubmit(false);
     setMessage("");
   }
 
-  function showAvailability() {
-    setMessage("Account services are not connected in this preview.");
+  async function authenticate(action: typeof mode | "google" | "logout", form?: FormData) {
+    if (busy) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      const supabase = getSupabase();
+      if (!supabase) {
+        setMessage("Account services are not configured yet. You can still explore the demo.");
+        return;
+      }
+      const auth = supabase.auth;
+      const email = String(form?.get("email") ?? "").trim();
+      const password = String(form?.get("password") ?? "");
+      const home = window.location.origin + "/";
+      if (action === "google") {
+        const { error } = await auth.signInWithOAuth({
+          provider: "google",
+          options: { redirectTo: home },
+        });
+        if (error) throw error;
+      } else if (action === "login") {
+        const { error } = await auth.signInWithPassword({ email, password });
+        if (error) throw error;
+      } else if (action === "signup") {
+        const { data, error } = await auth.signUp({
+          email,
+          password,
+          options: { emailRedirectTo: home },
+        });
+        if (error) throw error;
+        if (!data.session) {
+          switchMode("login");
+          setMessage("Check your email to confirm your account in this browser.");
+        }
+      } else if (action === "reset") {
+        const { error } = await auth.resetPasswordForEmail(email, { redirectTo: home + "?recovery=1" });
+        if (error) throw error;
+        setMessage("If the account exists, open the reset link in this browser.");
+      } else if (action === "update") {
+        const { error } = await auth.updateUser({ password });
+        if (error) throw error;
+        window.history.replaceState(window.history.state, "", "/");
+        switchMode("login");
+      } else {
+        const { error } = await auth.signOut({ scope: "local" });
+        if (error) throw error;
+        window.history.replaceState(window.history.state, "", "/");
+        switchMode("login");
+      }
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not connect. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void authenticate(mode, new FormData(event.currentTarget));
   }
 
   return (
     <div className="lobby-preview" data-layout={layout}>
-      <button className="layout-switch" type="button" onClick={() => setLayoutOverride(layout === "mobile" ? "web" : "mobile")}>
+      <button
+        className="layout-switch"
+        type="button"
+        onClick={() => setLayoutOverride(layout === "mobile" ? "web" : "mobile")}
+      >
         {layout === "mobile" ? "Switch to Web" : "Switch to Mobile"}
       </button>
-      {demo ? <Prototype layout={layout} onExit={() => setDemo(false)} /> : (
-    <main className="login" data-figma-frames={layout === "mobile" ? "72:7259" : "72:8322"}>
-      {layout === "mobile" && <div className="frame-status login-status" aria-hidden="true"><b>9:41</b><span><i /><i /><i /></span></div>}
-      <div className="login-brand-panel">
-      <div className="stamps" role="group" aria-label="Preview event stamps">
-        {(layout === "web" ? desktopStamps : stamps).map((stamp) => <Stamp key={stamp.title} {...stamp} />)}
-      </div>
-      <header className="brand">
-        <h1>Lobby</h1>
-        <p>Your local scene, all in one place.<span className="web-login-description"> Find sessions, run brackets, collect stamps.</span></p>
-      </header>
-      </div>
-      <div className="login-fields">
-      <header className="web-login-heading"><h2>{title}</h2><p>Welcome back to your scene.</p></header>
-      <form key={mode} method="post" className="login-form" onSubmit={(event) => {
-        event.preventDefault();
-        showAvailability();
-      }}>
-        <label>
-          Email
-          <input name="email" type="email" placeholder="you@example.com" autoComplete="email" required />
-        </label>
-        {mode !== "reset" && (
-          <label>
-            Password
-            <input
-              name="password"
-              type="password"
-              placeholder="••••••••••"
-              autoComplete={mode === "signup" ? "new-password" : "current-password"}
-              minLength={mode === "signup" ? 8 : undefined}
-              required
-            />
-          </label>
-        )}
-        {mode === "login" && (
-          <button className="text-button forgot" type="button" onClick={() => switchMode("reset")}>
-            Forgot password?
-          </button>
-        )}
-        <button className="primary" type="submit">{title}</button>
-        {mode !== "reset" && (
-          <>
-            <div className="divider" aria-hidden="true">or</div>
-            <button className="secondary" type="button" onClick={showAvailability}>
-              Continue with Google
-            </button>
-          </>
-        )}
-        {message && <p className="status" role="status">{message}</p>}
-      </form>
-      <div className="signup">
-        {mode === "login" ? (
-          <>New here? <button className="text-button" type="button" onClick={() => switchMode("signup")}>Create an account</button></>
-        ) : (
-          <button className="text-button" type="button" onClick={() => switchMode("login")}>Back to log in</button>
-        )}
-      </div>
-      <button className="secondary" type="button" onClick={() => setDemo(true)}>Explore demo</button>
-      </div>
-    </main>
+      {!ready ? (
+        <p className="auth-loading" role="status">
+          Opening Lobby…
+        </p>
+      ) : session && mode !== "update" ? (
+        <>
+          {message && (
+            <p className="auth-alert" role="alert">
+              {message}
+            </p>
+          )}
+          <LiveLobby
+            key={session.user.id}
+            user={session.user}
+            layout={layout}
+            onExit={() => void authenticate("logout")}
+          />
+        </>
+      ) : demo ? (
+        <Prototype layout={layout} onExit={() => setDemo(false)} />
+      ) : (
+        <main className="login" data-figma-frames={layout === "mobile" ? "72:7259" : "72:8322"}>
+          {layout === "mobile" && (
+            <div className="frame-status login-status" aria-hidden="true">
+              <b>9:41</b>
+              <span>
+                <i />
+                <i />
+                <i />
+              </span>
+            </div>
+          )}
+          <div className="login-brand-panel">
+            <div className="stamps" role="group" aria-label="Preview event stamps">
+              {(layout === "web" ? desktopStamps : stamps).map((stamp) => (
+                <Stamp key={stamp.title} {...stamp} />
+              ))}
+            </div>
+            <header className="brand">
+              <h1>Lobby</h1>
+              <p>
+                Your local scene, all in one place.
+                <span className="web-login-description">
+                  {" "}
+                  Find sessions, run brackets, collect stamps.
+                </span>
+              </p>
+            </header>
+          </div>
+          <div className="login-fields">
+            <header className="web-login-heading">
+              <h2>{title}</h2>
+              <p>
+                {mode === "login"
+                  ? "Welcome back to your scene."
+                  : mode === "signup"
+                    ? "Join your local scene."
+                    : mode === "reset"
+                      ? "Enter your account email."
+                      : "Choose a new password."}
+              </p>
+            </header>
+            {layout === "mobile" && mode !== "login" && <h2 className="auth-title">{title}</h2>}
+            <form
+              key={mode}
+              method="post"
+              className="login-form"
+              onSubmit={submit}
+              onChange={(event) => setCanSubmit(event.currentTarget.matches(":valid"))}
+              aria-busy={busy}
+            >
+              {mode !== "update" && (
+                <label>
+                  Email
+                  <input
+                    name="email"
+                    type="email"
+                    placeholder="you@example.com"
+                    autoComplete="email"
+                    required
+                  />
+                </label>
+              )}
+              {mode !== "reset" && (
+                <label>
+                  {mode === "login" ? "Password" : "Password (at least 8 characters)"}
+                  <input
+                    name="password"
+                    type="password"
+                    placeholder="••••••••••"
+                    autoComplete={mode === "login" ? "current-password" : "new-password"}
+                    minLength={mode === "login" ? undefined : 8}
+                    required
+                  />
+                </label>
+              )}
+              {mode === "login" && (
+                <button
+                  className="text-button forgot"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => switchMode("reset")}
+                >
+                  Forgot password?
+                </button>
+              )}
+              <button className="primary" type="submit" disabled={busy || !canSubmit}>
+                {busy ? "Working…" : title}
+              </button>
+              {(mode === "signup" || mode === "login") && (
+                <>
+                  <div className="divider" aria-hidden="true">
+                    or
+                  </div>
+                  <button
+                    className="secondary"
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void authenticate("google")}
+                  >
+                    Continue with Google
+                  </button>
+                </>
+              )}
+              {message && (
+                <p className="status" role="status">
+                  {message}
+                </p>
+              )}
+            </form>
+            <div className="signup">
+              {mode === "login" ? (
+                <>
+                  New here?{" "}
+                  <button
+                    className="text-button"
+                    type="button"
+                    disabled={busy}
+                    onClick={() => switchMode("signup")}
+                  >
+                    Create an account
+                  </button>
+                </>
+              ) : (
+                <button
+                  className="text-button"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => (mode === "update" ? void authenticate("logout") : switchMode("login"))}
+                >
+                  Back to log in
+                </button>
+              )}
+            </div>
+            {mode !== "update" && (
+              <button className="secondary" type="button" disabled={busy} onClick={() => setDemo(true)}>
+                Explore demo
+              </button>
+            )}
+          </div>
+        </main>
       )}
     </div>
   );
