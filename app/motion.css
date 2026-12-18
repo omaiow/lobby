@@ -1,0 +1,96 @@
+/* Individual transforms leave the peel's local transform matrix intact. */
+@media (prefers-reduced-motion: no-preference) {
+  .lobby-preview {
+    --ease-out: cubic-bezier(.2,.75,.25,1);
+    --settle: cubic-bezier(.2,.9,.28,1.18);
+  }
+
+  .lobby-preview :where(button, summary, a, input, select) {
+    transition: scale 150ms var(--ease-out), translate 180ms var(--ease-out),
+      background-color 160ms, color 160ms, border-color 160ms;
+  }
+  .lobby-preview :is(button:enabled:not(.stamp), summary, a):active { scale: .97; }
+  .prototype-nav button[aria-current] img,
+  .filter-strip button[aria-pressed="true"],
+  .me-chips button[aria-pressed="true"] { animation: select-item 250ms var(--settle); }
+
+  .login .brand, .prototype-main :is(.session-card, .community-row, .social-surface, .web-card, .detail-panel),
+  .prototype-main details[open] > :not(summary), .prototype-main [role="status"] {
+    animation: rise 240ms var(--ease-out) backwards;
+  }
+  .prototype-main :is(.session-card, .community-row, .web-card):nth-child(2) { animation-delay: 35ms; }
+  .prototype-main :is(.session-card, .community-row, .web-card):nth-child(3) { animation-delay: 70ms; }
+  .prototype-main progress { transform-origin: left; animation: fill-meter 400ms var(--ease-out) backwards; }
+
+  .login .stamp, .me-passport .stamp, .web-passport-grid .stamp, .social-recent-stamps .social-plain {
+    animation: file-stamp 340ms var(--settle) backwards;
+    animation-delay: var(--wait, 150ms);
+  }
+  :is(.stamps, .me-passport, .web-passport-grid, .social-recent-stamps) > :nth-child(-n+2) { --wait: 0ms; }
+  :is(.stamps, .me-passport, .web-passport-grid, .social-recent-stamps) > :nth-child(3) { --wait: 30ms; }
+  :is(.stamps, .me-passport, .web-passport-grid, .social-recent-stamps) > :nth-child(4) { --wait: 60ms; }
+  :is(.me-passport, .web-passport-grid) > :nth-child(5) { --wait: 90ms; }
+  :is(.me-passport, .web-passport-grid) > :nth-child(6) { --wait: 120ms; }
+
+  /* The new stamp presses into place, then the milestone follows. */
+  [data-screen="Stamp collected"] .passport-stamps,
+  [data-arrival] :is(.me-passport, .web-passport-grid) > .stamp:nth-child(2) {
+    animation: press-stamp 560ms var(--ease-out) backwards;
+  }
+  .me-celebration::before, .me-celebration::after {
+    animation: burst 600ms 205ms var(--ease-out) backwards;
+    pointer-events: none;
+  }
+  .me-collected > :is(.me-label, h2, p, .me-milestone) { animation: rise 250ms 260ms var(--ease-out) backwards; }
+  .me-collected .me-milestone progress { animation-delay: 390ms; }
+  .me-viewfinder { position: relative; }
+  .me-viewfinder::after {
+    content: "";
+    position: absolute;
+    inset: 12% 10% auto;
+    height: 2px;
+    background: var(--primary);
+    pointer-events: none;
+    animation: scan-line 1.6s ease-in-out 2 alternate both;
+  }
+
+  @media (hover: hover) {
+    .lobby-preview :is(.session-card, .social-going-card, .primary, .web-button):enabled:hover { translate: 0 -2px; }
+    .lobby-preview .stamp:not([data-peeling]):hover { translate: 0 -3px; }
+    .lobby-preview .stamp[data-peeling] { animation: none; }
+  }
+}
+
+@keyframes select-item {
+  from { scale: .92; }
+  to { scale: 1; }
+}
+@keyframes rise {
+  from { opacity: 0; translate: 0 7px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes fill-meter {
+  from { scale: 0 1; }
+  to { scale: 1 1; }
+}
+@keyframes file-stamp {
+  from { opacity: 0; translate: 0 10px; rotate: -4deg; scale: .92; }
+  to { opacity: 1; translate: 0 0; rotate: 0deg; scale: 1; }
+}
+@keyframes press-stamp {
+  0% { opacity: 0; translate: 0 -22px; rotate: -15deg; scale: 1.32; }
+  32% { opacity: 1; }
+  44% { translate: 0 2px; rotate: 2deg; scale: .94; }
+  70% { translate: 0 -2px; rotate: -1deg; scale: 1.035; }
+  100% { translate: 0 0; rotate: 0deg; scale: 1; }
+}
+@keyframes burst {
+  from { opacity: 0; scale: .25; rotate: -18deg; }
+  40% { opacity: 1; }
+  to { scale: 1; rotate: 0deg; }
+}
+@keyframes scan-line {
+  0% { opacity: 0; translate: 0 0; }
+  20%, 80% { opacity: 1; }
+  100% { opacity: 0; translate: 0 174px; }
+}

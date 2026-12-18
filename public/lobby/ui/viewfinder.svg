@@ -1,0 +1,5 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="240" height="240" viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Viewfinder">
+<path id="Vector" d="M3 44V15C3 11.8174 4.26428 8.76516 6.51472 6.51472C8.76516 4.26428 11.8174 3 15 3H44M196 3H225C228.183 3 231.235 4.26428 233.485 6.51472C235.736 8.76516 237 11.8174 237 15V44M237 196V225C237 228.183 235.736 231.235 233.485 233.485C231.235 235.736 228.183 237 225 237H196M44 237H15C11.8174 237 8.76516 235.736 6.51472 233.485C4.26428 231.235 3 228.183 3 225V196" stroke-width="4" stroke-linecap="round" stroke="#F2AF29"/>
+</g>
+</svg>
