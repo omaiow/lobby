@@ -32,7 +32,8 @@ export default function Home() {
   const [demo, setDemo] = useState(false);
   const [layoutOverride, setLayoutOverride] = useState<Layout>();
   const desktop = useSyncExternalStore(subscribeDesktop, desktopSnapshot, mobileServerSnapshot);
-  const layout = layoutOverride ?? (desktop ? "web" : "mobile");
+  const layout = desktop ? "web" : "mobile";
+  const demoLayout = layoutOverride ?? layout;
   const [mode, setMode] = useState<"login" | "signup" | "reset" | "update">("login");
   const [message, setMessage] = useState("");
   const [session, setSession] = useState<Session | null>(null);
@@ -157,17 +158,29 @@ export default function Home() {
     void authenticate(mode, new FormData(event.currentTarget));
   }
 
-  return (
-    <div className="lobby-preview" data-layout={layout}>
-      {ready && (
+  if (ready && demo && !session) {
+    return (
+      <div className="lobby-preview" data-layout={demoLayout}>
         <button
           className="layout-switch"
           type="button"
-          onClick={() => setLayoutOverride(layout === "mobile" ? "web" : "mobile")}
+          onClick={() => setLayoutOverride(demoLayout === "mobile" ? "web" : "mobile")}
         >
-          {layout === "mobile" ? "Switch to Web" : "Switch to Mobile"}
+          {demoLayout === "mobile" ? "Switch to Web" : "Switch to Mobile"}
         </button>
-      )}
+        <Prototype
+          layout={demoLayout}
+          onExit={() => {
+            setDemo(false);
+            setLayoutOverride(undefined);
+          }}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="lobby-preview" data-layout={layout}>
       {!ready ? (
         <LobbyLoading />
       ) : session && mode !== "update" ? (
@@ -184,8 +197,6 @@ export default function Home() {
             onExit={() => void authenticate("logout")}
           />
         </>
-      ) : demo ? (
-        <Prototype layout={layout} onExit={() => setDemo(false)} />
       ) : (
         <main className="login" data-figma-frames={layout === "mobile" ? "72:7259" : "72:8322"}>
           <div className="login-brand-panel">
