@@ -111,3 +111,10 @@ test("registration, readiness, party privacy, veto and double confirmation", () 
   );
   assert.equal(match.code, undefined);
 });
+
+test("Reject reciprocal friend requests while an invitation is pending", () => {
+  const { state, act } = fixture();
+  act(1, "request", { player: "2" });
+  assert.throws(() => act(2, "request", { player: "1" }), /pending/);
+  assert.equal(state.social.friends.length, 1);
+});
