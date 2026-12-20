@@ -23,6 +23,12 @@ Run `npm test` to check the app rules and `npm run build` to verify the producti
 - [Lobby wireframes](https://www.figma.com/design/bpRbSe00RjvHacr3arcsHg) cover phone and desktop layouts.
 - [Demo avatar credits](AVATARS.md) list the sources for sample profile photos.
 
+## Fighting game catalog
+
+The [Steam additions](app/steam-fighters.ts) are a curated selection from [Steam Fighting category](https://store.steampowered.com/tags/en/Fighting/). Lobby bundles the list locally, so choosing a game requires no Steam account or API request. Each entry stores the title, short label, and Steam app ID.
+
+The header and library hero images in `public/lobby/steam` come from the respective Steam store listings. Look up a title at `https://store.steampowered.com/app/<appId>/`. Artwork belongs to its respective rights holders.
+
 ## Game artwork
 
 - Tekken 8 by AchillesHerz, https://www.steamgriddb.com/grid/428867
