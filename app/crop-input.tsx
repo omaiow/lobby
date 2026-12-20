@@ -37,7 +37,7 @@ export function CropInput({ name }: { name: "logo" | "art" | "photo" }) {
           setSource(file);
         }}
       />
-      {ready && <small>Crop ready</small>}
+      {ready && <small role="status">Crop ready</small>}
       {error && <small role="alert">{error}</small>}
       {source &&
         createPortal(
