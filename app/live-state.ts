@@ -153,7 +153,8 @@ export function applyAction(state: LiveState, uid: string, a: LiveAction, codes?
       break;
     case "approve":
     case "decline": {
-      const target = z.uuid().parse(a.userId);
+      const target = z.string().parse(a.userId);
+      check(Object.hasOwn(state.profiles, target), "Player not found.");
       check(organizer && club.requests.includes(target), "Request unavailable.");
       club.requests = club.requests.filter((id) => id !== target);
       if (a.type === "approve") {
@@ -164,7 +165,8 @@ export function applyAction(state: LiveState, uid: string, a: LiveAction, codes?
     }
     case "role":
     case "remove": {
-      const target = z.uuid().parse(a.userId);
+      const target = z.string().parse(a.userId);
+      check(Object.hasOwn(state.profiles, target), "Player not found.");
       check(
         admin && target !== uid && club.members.includes(target),
         "Only the admin can manage members.",

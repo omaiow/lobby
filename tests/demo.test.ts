@@ -23,3 +23,13 @@ test("editing a demo view cannot mutate its underlying state", () => {
   snapshot.clubs[0].name = "Edited copy";
   assert.equal(demo.view().clubs[0].name, originalName);
 });
+
+test("Allow organizers to manage seeded members without accepting unknown players", () => {
+  const demo = createDemo();
+  const role = { type: "role", clubId: "club0", userId: "kai", promote: true };
+  demo.update(role);
+  assert.deepEqual(demo.view().clubs[0].organizers, ["kai"]);
+  assert.throws(() => demo.update({ ...role, userId: "missing" }), /Player not found/);
+  demo.update({ ...role, promote: false });
+  assert.deepEqual(demo.view().clubs[0].organizers, []);
+});
