@@ -100,8 +100,9 @@ export function applyAction(state: LiveState, uid: string, a: LiveAction, codes?
   }
   if (a.type === "club") {
     const input = community.parse(a);
+    const name = normalized(input.name);
     check(
-      !state.clubs.some((c) => normalized(c.name) === normalized(input.name)),
+      !state.clubs.some((c) => normalized(c.name) === name),
       "That community already exists.",
     );
     const id = crypto.randomUUID();

@@ -107,3 +107,13 @@ test("Normalize display names once before checking profile collisions", () => {
   );
   assert.equal(state.profiles[first], profile);
 });
+
+test("Keep community name comparisons independent of spacing and case", () => {
+  const { state, first } = fixture();
+  const club = state.clubs[0];
+  assert.throws(
+    () => applyAction(state, first, { ...club, type: "club", name: " MANILA LOCALS " }),
+    /already exists/,
+  );
+  assert.equal(state.clubs.length, 1);
+});
