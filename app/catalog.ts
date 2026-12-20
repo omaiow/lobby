@@ -1,9 +1,10 @@
+import { steamFighters } from "./steam-fighters";
 import { fighters } from "./fighters";
 
 export const melee = "Super Smash Bros. Melee";
 export const mlbb = "Mobile Legends: Bang Bang";
 export const fighterGames = fighters.map(({ game }) => game);
-export const games = [
+export const featuredGames = [
   melee,
   "Tekken 8",
   "Street Fighter 6",
@@ -12,14 +13,18 @@ export const games = [
   mlbb,
   ...fighterGames,
 ];
+export const games = [...featuredGames, ...steamFighters.map(({ game }) => game)];
+const artwork = [...fighters, ...steamFighters];
+const labels = new Map(artwork.map(({ game, label }) => [game, label]));
+
 export const gameLabel = (game: string) =>
   game === melee
     ? "Melee"
     : game === mlbb
       ? "MLBB"
-      : (fighters.find((entry) => entry.game === game)?.label ?? game);
+      : (labels.get(game) ?? game);
 export const gameArt: Record<string, string> = {
-  ...Object.fromEntries(fighters.map(({ game, art }) => [game, art])),
+  ...Object.fromEntries(artwork.map(({ game, art }) => [game, art])),
   [melee]: "melee.png",
   [mlbb]: "mlbb.png",
   "Tekken 8": "tekken-8.jpg",
@@ -28,7 +33,7 @@ export const gameArt: Record<string, string> = {
   Valorant: "valorant.jpg",
 };
 export const gameBanners: Record<string, string> = {
-  ...Object.fromEntries(fighters.map(({ game, banner }) => [game, banner])),
+  ...Object.fromEntries(artwork.map(({ game, banner }) => [game, banner])),
   [melee]: "melee-hero.png",
   [mlbb]: "mlbb-hero.png",
   "Tekken 8": "tekken-8-hero.png",
