@@ -168,3 +168,12 @@ test("Restrict pending roster invitations to captains and their recipients", () 
   assert.deepEqual(invites("1"), ["1"]);
   assert.deepEqual(invites("3"), []);
 });
+
+test("Invalidate a declined team invitation before a later join attempt", () => {
+  const { state, act } = fixture();
+  const team = act(0, "create", { game: "Valorant", name: "Manila", tag: "mn" });
+  act(0, "invite", { team, player: "1" });
+  act(1, "decline", { team });
+  assert.throws(() => act(1, "join", { team }), /unavailable/);
+  assert.equal(state.social.teams[0].roster.length, 1);
+});
