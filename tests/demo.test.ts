@@ -33,3 +33,13 @@ test("Allow organizers to manage seeded members without accepting unknown player
   demo.update({ ...role, promote: false });
   assert.deepEqual(demo.view().clubs[0].organizers, []);
 });
+
+test("Verify that removing a demo member also revokes organizer access", () => {
+  const demo = createDemo();
+  const target = { clubId: "club0", userId: "kai" };
+  demo.update({ type: "role", ...target, promote: true });
+  demo.update({ type: "remove", ...target });
+  const club = demo.view().clubs[0];
+  assert.ok(!club.members.includes("kai"));
+  assert.ok(!club.organizers.includes("kai"));
+});
