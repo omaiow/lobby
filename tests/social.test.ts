@@ -126,3 +126,11 @@ test("Allow senders to retract requests before acceptance", () => {
   assert.deepEqual(state.social.friends, []);
   assert.throws(() => act(2, "accept", { player: "1" }), /unavailable/);
 });
+
+test("Verify ignored requests leave both players free to reconnect", () => {
+  const { state, act } = fixture();
+  act(1, "request", { player: "2" });
+  act(2, "ignore", { player: "1" });
+  act(2, "request", { player: "1" });
+  assert.deepEqual(state.social.friends, [{ from: "2", to: "1", accepted: false }]);
+});
