@@ -133,3 +133,12 @@ test("Require a completed profile before accepting community actions", () => {
   assert.throws(() => applyAction(state, crypto.randomUUID(), { type: "join", clubId }), /profile first/);
   assert.deepEqual(state.clubs[0].requests, []);
 });
+
+test("Exercise direct membership in open clubs without a pending request", () => {
+  const { state, first, clubId } = fixture();
+  const club = state.clubs[0];
+  club.approval = false;
+  applyAction(state, first, { type: "join", clubId });
+  assert.ok(club.members.includes(first));
+  assert.deepEqual(club.requests, []);
+});
