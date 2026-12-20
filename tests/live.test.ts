@@ -142,3 +142,12 @@ test("Exercise direct membership in open clubs without a pending request", () =>
   assert.ok(club.members.includes(first));
   assert.deepEqual(club.requests, []);
 });
+
+test("Prevent duplicate membership requests from spamming admins", () => {
+  const { state, first, host, clubId } = fixture();
+  const join = { type: "join", clubId };
+  applyAction(state, first, join);
+  assert.throws(() => applyAction(state, first, join), /Already joined/);
+  assert.deepEqual(state.clubs[0].requests, [first]);
+  assert.equal(visibleState(state, host).notifications.length, 1);
+});
