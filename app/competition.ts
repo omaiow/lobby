@@ -266,11 +266,12 @@ export function applyCompetition(state: LiveState, uid: string, action: LiveActi
         }
         seeds = players.sort((a, b) => (ratings.get(b) ?? 1500) - (ratings.get(a) ?? 1500));
       }
+      const checkedIn = new Set(players);
       requireThat(
         Array.isArray(seeds) &&
           seeds.length === players.length &&
           new Set(seeds).size === players.length &&
-          seeds.every((id) => players.includes(id)),
+          seeds.every((id) => checkedIn.has(id)),
         "Refresh the list of checked-in players.",
       );
       generate(event, seeds, session.format === "Round robin");
