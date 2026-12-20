@@ -134,3 +134,13 @@ test("Verify ignored requests leave both players free to reconnect", () => {
   act(2, "request", { player: "1" });
   assert.deepEqual(state.social.friends, [{ from: "2", to: "1", accepted: false }]);
 });
+
+test("Check friendship removal preserves unrelated connections", () => {
+  const { state, act } = fixture();
+  for (const player of ["1", "2"]) {
+    act(0, "request", { player });
+    act(Number(player), "accept", { player: "0" });
+  }
+  act(2, "remove", { player: "0" });
+  assert.deepEqual(state.social.friends, [{ from: "0", to: "1", accepted: true }]);
+});
