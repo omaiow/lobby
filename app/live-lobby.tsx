@@ -1260,7 +1260,12 @@ function Detail(props: LiveProps & { session: LiveSession }) {
           {occupied} / {s.capacity} {s.teamSize > 1 ? "teams" : "spots filled"} ·{" "}
           {s.rsvps.filter((r) => r.status === "waitlist").length} waiting
         </strong>
-        <progress max={Math.max(1, s.capacity)} value={occupied} aria-label="Spots filled" />
+        <progress
+          max={Math.max(1, s.capacity)}
+          value={occupied}
+          aria-label={s.teamSize > 1 ? "Teams registered" : "Spots filled"}
+          aria-valuetext={occupied + " of " + s.capacity}
+        />
         {s.teamSize === 1 &&
           (mine ? (
             <div className="row">
