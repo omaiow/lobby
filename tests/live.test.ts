@@ -127,3 +127,9 @@ test("Cover profile edits that preserve game order while removing duplicates", (
   });
   assert.deepEqual(state.profiles[first].games, ["Valorant", "Tekken 8"]);
 });
+
+test("Require a completed profile before accepting community actions", () => {
+  const { state, clubId } = fixture();
+  assert.throws(() => applyAction(state, crypto.randomUUID(), { type: "join", clubId }), /profile first/);
+  assert.deepEqual(state.clubs[0].requests, []);
+});
