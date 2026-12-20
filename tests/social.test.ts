@@ -196,3 +196,15 @@ test("Reject duplicate starters even when a lineup has five entries", () => {
   assert.throws(() => act(0, "register", { team, players: Array(5).fill("0") }), /5 starters/);
   assert.deepEqual(state.social.entries, []);
 });
+
+test("Require captains to join the starting lineup before registration", () => {
+  const { state, act } = fixture();
+  const team = act(0, "create", { game: "Valorant", name: "Manila", tag: "mn" });
+  const players = ["1", "2", "3", "4", "5"];
+  for (const player of players) {
+    act(0, "invite", { team, player });
+    act(Number(player), "join", { team });
+  }
+  assert.throws(() => act(0, "register", { team, players }), /captain must play/);
+  assert.deepEqual(state.social.entries, []);
+});
