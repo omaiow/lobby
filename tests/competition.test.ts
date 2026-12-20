@@ -181,3 +181,11 @@ test("Limit venue stations to available setups at variable capacity events", () 
   assert.throws(() => act("host", "station", { number: 2 }), /venue setups/);
   assert.equal(event().stations.length, 1);
 });
+
+test("Prevent duplicate assignments of a player-owned setup", () => {
+  const { act, session, event } = fixture();
+  session.rsvps[0].setup = { platform: "PC", display: "Monitor", controllers: 2 };
+  act("host", "station", { number: 1, userId: "p0" });
+  assert.throws(() => act("org", "station", { number: 2, userId: "p0" }), /without a station/);
+  assert.equal(event().stations[0].owner, "p0");
+});
