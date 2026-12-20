@@ -257,6 +257,8 @@ export default function Home() {
                     type="email"
                     placeholder="you@example.com"
                     autoComplete="email"
+                    autoCapitalize="none"
+                    spellCheck={false}
                     required
                   />
                 </label>

@@ -128,7 +128,14 @@ function StampCodes({ state, session, uid, organizer, send, busy }: Props) {
               >
                 <label>
                   Or paste the organizer’s code
-                  <input required name="code" maxLength={256} />
+                  <input
+                    required
+                    name="code"
+                    maxLength={256}
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    autoComplete="off"
+                  />
                 </label>
                 <button disabled={busy}>Claim stamp</button>
               </form>
