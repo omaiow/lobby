@@ -4,7 +4,7 @@ import { useCallback, useContext, useEffect, useRef, useState, type FormEvent } 
 import type { User } from "@supabase/supabase-js";
 import { getSupabase } from "./auth-client";
 import { ImageUploader, uploadImage as uploadToStorage } from "./auth-upload";
-import { games, gameLabel, gameArt, gameBanners } from "./catalog";
+import { gameLabel, gameArt, gameBanners } from "./catalog";
 import { LiveCompetition } from "./live-competition";
 import { LivePassport, LiveProfile, LiveRankings } from "./live-profile";
 import { LiveSocial } from "./live-social";
@@ -19,7 +19,7 @@ import {
 } from "./live-types";
 import { Stamp } from "./stamp";
 import { createDemo } from "./demo";
-import { LobbyNav, DiscoverTop } from "./lobby-shell";
+import { LobbyNav, DiscoverTop, GameFilters } from "./lobby-shell";
 import { LobbyLoading } from "./lobby-loading";
 import { GamePicker } from "./game-picker";
 import { CropInput } from "./crop-input";
@@ -417,7 +417,7 @@ function Browse({ state, uid, mine, web }: LiveProps & { mine: boolean; web: boo
   const clubs = state.clubs.filter(
     (c) =>
       (!game || format || c.games.includes(game)) &&
-      fold([c.name, c.location, ...c.games].join(" ")).includes(searchTerm) &&
+      fold([c.name, c.location, ...c.games, ...c.games.map(gameLabel)].join(" ")).includes(searchTerm) &&
       fold(c.location).includes(locationTerm),
   );
   const list = state.sessions
@@ -725,13 +725,7 @@ function Browse({ state, uid, mine, web }: LiveProps & { mine: boolean; web: boo
               onChange={(e) => setWhen(e.target.value)}
             />
           </div>
-          <div className="filter-strip">
-            {["", ...games].map((g) => (
-              <button key={g} aria-pressed={game === g} onClick={() => choose(g)}>
-                {gameLabel(g) || "All games"}
-              </button>
-            ))}
-          </div>
+          <GameFilters game={game} onGame={choose} />
         </>
       )}
       <div className="social-scan-banner">

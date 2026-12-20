@@ -1,20 +1,48 @@
 ﻿import type { ReactNode } from "react";
-import { melee, mlbb, fighterGames, gameLabel } from "./catalog";
+import { featuredGames, gameLabel, games } from "./catalog";
 
 export const tabs = ["Discover", "My sessions", "Friends", "Rankings", "Profile"] as const;
 const navIcons = ["compass", "calendar", "friends", "trophy", "profile"];
-const gameFilters = [
-  "All games",
-  melee,
-  "Tekken 8",
-  mlbb,
-  "Valorant",
-  "Street Fighter 6",
-  "Counter-Strike 2",
-  ...fighterGames,
-  "In-person",
-  "Online",
-];
+const sortedGames = [...games].sort((a, b) => a.localeCompare(b, "en"));
+
+export function GameFilters({
+  game,
+  onGame,
+  formats = false,
+}: {
+  game: string;
+  onGame: (game: string) => void;
+  formats?: boolean;
+}) {
+  const active = games.includes(game) && !featuredGames.includes(game);
+  const quickFilters = formats ? [...featuredGames, "In-person", "Online"] : featuredGames;
+  return (
+    <div className="filter-strip" role="group" aria-label="Filter by game">
+      <button type="button" aria-pressed={!game} onClick={() => onGame("")}>
+        All games
+      </button>
+      <label className="game-menu" data-active={active}>
+        {active ? gameLabel(game) : "More games"} <span aria-hidden="true">⌄</span>
+        <select
+          aria-label="Choose from all games"
+          value={games.includes(game) ? game : ""}
+          onChange={(event) => onGame(event.target.value)}
+        >
+          <option value="">All games</option>
+          {sortedGames.map((title) => (
+            <option key={title}>{title}</option>
+          ))}
+        </select>
+      </label>
+      {quickFilters.map((title) => (
+        <button key={title} type="button" aria-pressed={game === title} onClick={() => onGame(title)}>
+          {gameLabel(title)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function LobbyNav({
   active,
   select,
@@ -81,13 +109,11 @@ export function DiscoverTop({
         </label>
         {web && actions}
       </div>
-      <div className="filter-strip" aria-label="Filter by game">
-        {gameFilters.map((g) => (
-          <button key={g} type="button" aria-pressed={game === g} onClick={() => onGame(g)}>
-            {gameLabel(g)}
-          </button>
-        ))}
-      </div>
+      <GameFilters
+        game={game === "All games" ? "" : game}
+        onGame={(value) => onGame(value || "All games")}
+        formats
+      />
     </>
   );
 }
