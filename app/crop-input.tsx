@@ -68,6 +68,7 @@ function Editor({
       ref={dialog}
       className="crop-editor"
       aria-labelledby="crop-title"
+      aria-describedby="crop-help"
       onCancel={(e) => {
         e.preventDefault();
         finish();
@@ -77,7 +78,7 @@ function Editor({
         Crop{" "}
         {name === "photo" ? "profile photo" : name === "art" ? "stamp" : "logo"}
       </h2>
-      <p>
+      <p id="crop-help">
         Drag the square to move it. Resize with the corners or the zoom slider.
       </p>
       <ImageCrop
