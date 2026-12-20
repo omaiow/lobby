@@ -196,3 +196,12 @@ test("Limit community announcements to current members", () => {
   assert.match(visibleState(state, first).notifications[0].text, /Doors at six/);
   assert.deepEqual(visibleState(state, second).notifications, []);
 });
+
+test("Check inbox read state stays private across recipients", () => {
+  const { state, first, host, clubId } = fixture();
+  state.clubs[0].members.push(first);
+  applyAction(state, host, { type: "announce", clubId, message: "New venue" });
+  applyAction(state, first, { type: "read" });
+  assert.equal(visibleState(state, first).notifications[0].read, true);
+  assert.equal(visibleState(state, host).notifications[0].read, false);
+});
