@@ -152,3 +152,12 @@ test("Keep physical station controls out of online events", () => {
     assert.throws(() => act("org", action, { number: 1 }), /in-person/);
   }
 });
+
+test("Enforce unique whole station numbers within the venue range", () => {
+  const { act, event } = fixture();
+  act("host", "station", { number: 999 });
+  for (const number of [0, 1.5, 999, 1000]) {
+    assert.throws(() => act("host", "station", { number }), /unused station/);
+  }
+  assert.deepEqual(event().stations, [{ number: 999 }]);
+});
