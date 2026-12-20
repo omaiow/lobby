@@ -34,12 +34,13 @@ export function LiveSocial({ state, uid, send, busy, session, view, playerId }: 
       .filter((f) => f.accepted && [f.from, f.to].includes(id))
       .map((f) => (f.from === id ? f.to : f.from));
   const friendIds = new Set(friends(uid));
+  const query = search.trim().toLowerCase();
   const people = Object.values(state.profiles).filter(
     (p) =>
       p.id !== uid &&
-      [p.name, ...Object.values(p.handles)].some((x) =>
-        x.toLowerCase().includes(search.trim().toLowerCase()),
-      ),
+      (!query ||
+        p.name.toLowerCase().includes(query) ||
+        Object.values(p.handles).some((handle) => handle.toLowerCase().includes(query))),
   );
   const find = (
     <input
@@ -334,7 +335,7 @@ export function LiveSocial({ state, uid, send, busy, session, view, playerId }: 
               </button>
             </div>
           </header>
-          {search.trim() && (
+          {query && (
             <section className="web-card stack">
               <h3>Players</h3>
               {people.length ? people.map((p) => player(p.id)) : <p>No players found.</p>}
