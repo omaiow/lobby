@@ -213,3 +213,11 @@ test("Require three distinct players for a round robin", () => {
   const { act } = fixture(2, { format: "Round robin" });
   assert.throws(() => act("org", "generate"), /more players/);
 });
+
+test("Ensure every round robin pair meets exactly once", () => {
+  const { act, event, ids } = fixture(4, { format: "Round robin" });
+  act("host", "generate");
+  const pairs = event().matches.map(({ a, b }) => [a, b].sort().join("/"));
+  const expected = ids.flatMap((a, index) => ids.slice(index + 1).map((b) => a + "/" + b));
+  assert.deepEqual(pairs.sort(), expected.sort());
+});
