@@ -51,7 +51,7 @@ export function ImageCrop({
   function onImageLoad(e: SyntheticEvent<HTMLImageElement>) {
     const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
     if (Math.min(w, h) < minPixels) {
-      setError("Stamp art needs at least 512 pixels on each side.");
+      setError(`Stamp art needs at least ${minPixels} pixels on each side.`);
       return;
     }
     const newCrop = centerAspectCrop(w, h);

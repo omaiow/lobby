@@ -1,5 +1,5 @@
 import { createContext } from "react";
-import { acceptsImage, imageRequirements } from "./media-url";
+import { acceptsImage, imageRequirements, minStampPixels } from "./media-url";
 import { getSupabase } from "./auth-client";
 
 export async function uploadImage(file: File, square = false) {
@@ -7,9 +7,9 @@ export async function uploadImage(file: File, square = false) {
   if (!client) throw new Error("Connect Supabase first.");
   if (!acceptsImage(file)) throw new Error(imageRequirements);
   const bitmap = await createImageBitmap(file);
-  const valid = bitmap.width === bitmap.height && bitmap.width >= 512;
+  const valid = bitmap.width === bitmap.height && bitmap.width >= minStampPixels;
   bitmap.close();
-  if (square && !valid) throw new Error("Stamp art must be square and at least 512px.");
+  if (square && !valid) throw new Error(`Stamp art must be square and at least ${minStampPixels}px.`);
   const {
     data: { session },
   } = await client.auth.getSession();

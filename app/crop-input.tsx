@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ImageCrop } from "./image-crop";
-import { acceptedImageTypes, acceptsImage, imageRequirements } from "./media-url";
+import { acceptedImageTypes, acceptsImage, imageRequirements, minStampPixels } from "./media-url";
 import "./crop-input.css";
 
 export function CropInput({ name }: { name: "logo" | "art" | "photo" }) {
@@ -80,7 +80,7 @@ function Editor({
       </p>
       <ImageCrop
         file={file}
-        minPixels={name === "art" ? 512 : 1}
+        minPixels={name === "art" ? minStampPixels : 1}
         onCrop={finish}
         onCancel={() => finish()}
       />
