@@ -169,3 +169,13 @@ test("Allow a new membership request after an organizer declines", () => {
   applyAction(state, first, join);
   assert.deepEqual(state.clubs[0].requests, [first]);
 });
+
+test("Verify organizer permissions end when a member leaves voluntarily", () => {
+  const { state, first, clubId, input } = fixture();
+  const club = state.clubs[0];
+  club.members.push(first);
+  club.organizers.push(first);
+  applyAction(state, first, { type: "leave", clubId });
+  assert.ok(!club.organizers.includes(first));
+  assert.throws(() => applyAction(state, first, input), /Organizer access/);
+});
