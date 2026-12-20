@@ -33,6 +33,7 @@ export function LiveSocial({ state, uid, send, busy, session, view, playerId }: 
     s.friends
       .filter((f) => f.accepted && [f.from, f.to].includes(id))
       .map((f) => (f.from === id ? f.to : f.from));
+  const friendIds = new Set(friends(uid));
   const people = Object.values(state.profiles).filter(
     (p) =>
       p.id !== uid &&
@@ -295,7 +296,7 @@ export function LiveSocial({ state, uid, send, busy, session, view, playerId }: 
           <button onClick={() => select(undefined)}>Back to friends</button>
           {player(current.id)}
           <p>
-            {current.region} · {friends(current.id).filter((id) => friends(uid).includes(id)).length}{" "}
+            {current.region} · {friends(current.id).filter((id) => friendIds.has(id)).length}{" "}
             mutual friends
           </p>
           {Object.entries(current.handles).map(([g, h]) => (
@@ -318,7 +319,7 @@ export function LiveSocial({ state, uid, send, busy, session, view, playerId }: 
             <div>
               <h1>Friends</h1>
               <p>
-                {friends(uid).length} {friends(uid).length === 1 ? "friend" : "friends"} · {mine.length} {mine.length === 1 ? "team" : "teams"} · {requests.length} {requests.length === 1 ? "request" : "requests"}
+                {friendIds.size} {friendIds.size === 1 ? "friend" : "friends"} · {mine.length} {mine.length === 1 ? "team" : "teams"} · {requests.length} {requests.length === 1 ? "request" : "requests"}
               </p>
             </div>
             <div className="web-heading-actions">
@@ -349,9 +350,9 @@ export function LiveSocial({ state, uid, send, busy, session, view, playerId }: 
               <section className="web-card stack">{history(uid)}</section>
             </aside>
             <section className="web-card stack">
-              <h3>Friends · {friends(uid).length}</h3>
-              {friends(uid).map(player)}
-              {!friends(uid).length && <p>Search for a player to add a friend.</p>}
+              <h3>Friends · {friendIds.size}</h3>
+              {Array.from(friendIds, player)}
+              {!friendIds.size && <p>Search for a player to add a friend.</p>}
             </section>
             <aside className="web-rail">
               <section className="web-card stack">
