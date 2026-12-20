@@ -408,11 +408,13 @@ function Browse({ state, uid, mine, web }: LiveProps & { mine: boolean; web: boo
   const [allClubs, expandClubs] = useState(false);
   const [filters, toggleFilters] = useState(false);
   const format = game === "Online" || game === "In-person";
+  const searchTerm = fold(q.trim());
+  const locationTerm = fold(place.trim());
   const clubs = state.clubs.filter(
     (c) =>
       (!game || format || c.games.includes(game)) &&
-      fold([c.name, c.location, ...c.games].join(" ")).includes(fold(q)) &&
-      fold(c.location).includes(fold(place)),
+      fold([c.name, c.location, ...c.games].join(" ")).includes(searchTerm) &&
+      fold(c.location).includes(locationTerm),
   );
   const list = state.sessions
     .filter(
@@ -421,7 +423,7 @@ function Browse({ state, uid, mine, web }: LiveProps & { mine: boolean; web: boo
         (!game || (format ? s.online === (game === "Online") : s.game === game)) &&
         (!when || day(s.start) === when) &&
         (!mine || isOrganizer(state, uid, s) || s.rsvps.some((r) => r.userId === uid)) &&
-        (s.online || fold(s.venue).includes(fold(place))) &&
+        (s.online || fold(s.venue).includes(locationTerm)) &&
         fold(
           [
             s.name,
@@ -430,7 +432,7 @@ function Browse({ state, uid, mine, web }: LiveProps & { mine: boolean; web: boo
             s.venue,
             state.clubs.find((c) => c.id === s.clubId)?.name,
           ].join(" "),
-        ).includes(fold(q)),
+        ).includes(searchTerm),
     )
     .sort((a, b) => (past ? b.start - a.start : a.start - b.start));
   if (!mine) {
@@ -439,7 +441,7 @@ function Browse({ state, uid, mine, web }: LiveProps & { mine: boolean; web: boo
       .filter((s) => s.end > Date.now() && s.rsvps.some((r) => r.status === "going" && r.userId === uid))
       .sort((a, b) => a.start - b.start)[0];
     const unread = state.notifications.filter((n) => !n.read).length;
-    const filtered = Boolean(q || place || when || game || past);
+    const filtered = Boolean(searchTerm || locationTerm || when || game || past);
     const limit = web ? 4 : 2;
     return (
       <>
