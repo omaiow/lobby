@@ -154,3 +154,17 @@ test("Check normalized team tag uniqueness within each game", () => {
   act(1, "create", { ...input, game: "Counter-Strike 2" });
   assert.equal(state.social.teams.length, 2);
 });
+
+test("Restrict pending roster invitations to captains and their recipients", () => {
+  const { state, act } = fixture();
+  const team = act(0, "create", { game: "Valorant", name: "Manila", tag: "mn" });
+  for (const player of ["1", "2"]) act(0, "invite", { team, player });
+  const invites = (uid: string) => {
+    const copy = structuredClone(state);
+    redactSocial(copy, uid);
+    return copy.social.teams[0].invites;
+  };
+  assert.deepEqual(invites("0"), ["1", "2"]);
+  assert.deepEqual(invites("1"), ["1"]);
+  assert.deepEqual(invites("3"), []);
+});
