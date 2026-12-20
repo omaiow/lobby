@@ -1217,7 +1217,15 @@ function Detail(props: LiveProps & { session: LiveSession }) {
   const mine = s.rsvps.find((r) => r.userId === uid);
   const occupied = count(s);
   const [pledge, offer] = useState(false);
-  const [share, shared] = useState("");
+  const [share, setShare] = useState<"idle" | "copied" | "manual">("idle");
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(location.href);
+      setShare("copied");
+    } catch {
+      setShare("manual");
+    }
+  }
   useEffect(() => {
     const target = window.location.hash.split("/")[2];
     if (!["checkin", "stations", "stamp"].includes(target)) return;
@@ -1240,16 +1248,17 @@ function Detail(props: LiveProps & { session: LiveSession }) {
       <img className="live-banner" src={"/lobby/" + gameBanners[s.game]} alt="" />
       <div className="row">
         <h1>{s.name}</h1>
-        <button
-          onClick={() =>
-            void navigator.clipboard
-              .writeText(location.href)
-              .then(() => shared("Link copied"))
-              .catch(() => shared(location.href))
-          }
-        >
-          {share || "Copy link"}
+        <button onClick={copyLink} aria-live="polite">
+          {share === "copied" ? "Link copied" : "Copy link"}
         </button>
+        {share === "manual" && (
+          <input
+            aria-label="Session link"
+            readOnly
+            value={location.href}
+            onFocus={(event) => event.currentTarget.select()}
+          />
+        )}
       </div>
       <div className="row">
         <button onClick={() => go("Club", s.clubId)}>{club?.name}</button>
