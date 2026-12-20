@@ -117,3 +117,13 @@ test("Keep community name comparisons independent of spacing and case", () => {
   );
   assert.equal(state.clubs.length, 1);
 });
+
+test("Cover profile edits that preserve game order while removing duplicates", () => {
+  const { state, first } = fixture();
+  applyAction(state, first, {
+    ...state.profiles[first],
+    type: "profile",
+    games: ["Valorant", "Tekken 8", "Valorant"],
+  });
+  assert.deepEqual(state.profiles[first].games, ["Valorant", "Tekken 8"]);
+});
