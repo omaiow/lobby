@@ -1,11 +1,10 @@
 "use client";
 
 import "./live-social.css";
-import { useState, type FormEvent } from "react";
+import { useContext, useRef, useState, type FormEvent } from "react";
 import { isOrganizer, type LiveProps, type LiveSession } from "./live-types";
 import { participants, pools, series, type Room, type Team } from "./social-live";
 import { CropInput } from "./crop-input";
-import { useContext } from "react";
 import { ImageUploader } from "./auth-upload";
 
 type Props = LiveProps & { session?: LiveSession; view: "Friends" | "Teams"; playerId?: string };
@@ -42,9 +41,11 @@ export function LiveSocial({ state, uid, send, busy, session, view, playerId }: 
         p.name.toLowerCase().includes(query) ||
         Object.values(p.handles).some((handle) => handle.toLowerCase().includes(query))),
   );
+  const searchInput = useRef<HTMLInputElement>(null);
   const find = (
     <input
       type="search"
+      ref={searchInput}
       aria-label="Find players"
       placeholder="Find players by name or in-game ID"
       value={search}
@@ -327,9 +328,7 @@ export function LiveSocial({ state, uid, send, busy, session, view, playerId }: 
               <label className="prototype-search">{find}</label>
               <button
                 className="primary"
-                onClick={() =>
-                  document.querySelector<HTMLInputElement>(".ls-social .prototype-search input")?.focus()
-                }
+                onClick={() => searchInput.current?.focus()}
               >
                 Add friend
               </button>
