@@ -189,3 +189,10 @@ test("Place sixth roster members on the bench by default", () => {
   assert.equal(roster.filter((member) => member.starter).length, 5);
   assert.equal(roster[5].starter, false);
 });
+
+test("Reject duplicate starters even when a lineup has five entries", () => {
+  const { state, act } = fixture();
+  const team = act(0, "create", { game: "Valorant", name: "Manila", tag: "mn" });
+  assert.throws(() => act(0, "register", { team, players: Array(5).fill("0") }), /5 starters/);
+  assert.deepEqual(state.social.entries, []);
+});
