@@ -698,7 +698,7 @@ function Browse({ state, uid, mine, web }: LiveProps & { mine: boolean; web: boo
         <>
           <div className="live-search">
             <input
-              aria-label="Search"
+              aria-label="Search sessions by game, community, or name"
               type="search"
               value={q}
               onChange={(e) => query(e.target.value)}
