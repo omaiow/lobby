@@ -166,6 +166,7 @@ export function ImageCrop({
             max={maxZoom}
             step="any"
             value={zoom}
+            aria-valuetext={Math.round(zoom * 100) + "%"}
             disabled={saving}
             onChange={(e) => setZoom(e.currentTarget.valueAsNumber)}
           />
