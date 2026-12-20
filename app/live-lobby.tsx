@@ -1211,6 +1211,7 @@ function Detail(props: LiveProps & { session: LiveSession }) {
   const organizer = isOrganizer(state, uid, s),
     club = state.clubs.find((c) => c.id === s.clubId);
   const mine = s.rsvps.find((r) => r.userId === uid);
+  const occupied = count(s);
   const [pledge, offer] = useState(false);
   const [share, shared] = useState("");
   useEffect(() => {
@@ -1256,10 +1257,10 @@ function Detail(props: LiveProps & { session: LiveSession }) {
       {s.lobby && <p className="panel">Private lobby · {s.lobby}</p>}
       <section className="panel stack">
         <strong>
-          {count(s)} / {s.capacity} {s.teamSize > 1 ? "teams" : "spots filled"} ·{" "}
+          {occupied} / {s.capacity} {s.teamSize > 1 ? "teams" : "spots filled"} ·{" "}
           {s.rsvps.filter((r) => r.status === "waitlist").length} waiting
         </strong>
-        <progress max={Math.max(1, s.capacity)} value={count(s)} aria-label="Spots filled" />
+        <progress max={Math.max(1, s.capacity)} value={occupied} aria-label="Spots filled" />
         {s.teamSize === 1 &&
           (mine ? (
             <div className="row">
@@ -1318,7 +1319,7 @@ function Detail(props: LiveProps & { session: LiveSession }) {
                 </div>
               )}
               <button disabled={busy} className="primary">
-                {count(s) >= s.capacity ? "Join waitlist" : "RSVP"}
+                {occupied >= s.capacity ? "Join waitlist" : "RSVP"}
               </button>
             </form>
           ) : (
