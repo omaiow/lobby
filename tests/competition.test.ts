@@ -189,3 +189,14 @@ test("Prevent duplicate assignments of a player-owned setup", () => {
   assert.throws(() => act("org", "station", { number: 2, userId: "p0" }), /without a station/);
   assert.equal(event().stations[0].owner, "p0");
 });
+
+test("Protect checked-in setup owners until their station is removed", () => {
+  const { act, session } = fixture();
+  session.rsvps[0].setup = { platform: "PS5", display: "TV", controllers: 2 };
+  act("org", "station", { number: 3, userId: "p0" });
+  const checkout = { userId: "p0", value: false };
+  assert.throws(() => act("org", "check", checkout), /assigned/);
+  act("org", "remove", { number: 3 });
+  act("org", "check", checkout);
+  assert.equal(session.rsvps[0].checkedIn, false);
+});
