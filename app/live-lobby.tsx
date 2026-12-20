@@ -439,9 +439,13 @@ function Browse({ state, uid, mine, web }: LiveProps & { mine: boolean; web: boo
     .sort((a, b) => (past ? b.start - a.start : a.start - b.start));
   if (!mine) {
     const me = state.profiles[uid];
-    const next = state.sessions
-      .filter((s) => s.end > now && s.rsvps.some((r) => r.status === "going" && r.userId === uid))
-      .sort((a, b) => a.start - b.start)[0];
+    let next: LiveSession | undefined;
+    for (const session of state.sessions) {
+      if (session.end <= now || (next && session.start >= next.start)) continue;
+      if (session.rsvps.some((entry) => entry.userId === uid && entry.status === "going")) {
+        next = session;
+      }
+    }
     const unread = state.notifications.filter((n) => !n.read).length;
     const filtered = Boolean(searchTerm || locationTerm || when || game || past);
     const limit = web ? 4 : 2;
@@ -634,7 +638,7 @@ function Browse({ state, uid, mine, web }: LiveProps & { mine: boolean; web: boo
                   : "Your next confirmed RSVP will appear here."}
               </p>
               {next && (
-                <button className="primary" onClick={() => go("Session", next.id)}>
+                <button className="primary" onClick={() => go("Session", next?.id)}>
                   View session
                 </button>
               )}
