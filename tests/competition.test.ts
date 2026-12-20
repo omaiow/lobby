@@ -145,3 +145,10 @@ test("round-robin pools stay balanced and each pairing is unique", () => {
   assert.equal(Math.min(...counts), 4);
   assert.equal(new Set(pairs.map((m) => [m.a, m.b].sort().join("/"))).size, pairs.length);
 });
+
+test("Keep physical station controls out of online events", () => {
+  const { act } = fixture(3, { online: true });
+  for (const action of ["station", "call", "start", "casual", "release", "remove"]) {
+    assert.throws(() => act("org", action, { number: 1 }), /in-person/);
+  }
+});
