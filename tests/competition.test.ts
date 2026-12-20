@@ -161,3 +161,16 @@ test("Enforce unique whole station numbers within the venue range", () => {
   }
   assert.deepEqual(event().stations, [{ number: 999 }]);
 });
+
+test("Cover release and reuse of a casual station", () => {
+  const { act, event } = fixture();
+  const station = { number: 7 };
+  act("org", "station", station);
+  act("org", "casual", station);
+  assert.throws(() => act("org", "remove", station), /Free the station/);
+  act("org", "release", station);
+  act("org", "remove", station);
+  assert.deepEqual(event().stations, []);
+  act("org", "station", station);
+  assert.equal(event().stations.length, 1);
+});
