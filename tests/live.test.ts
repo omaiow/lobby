@@ -151,3 +151,11 @@ test("Prevent duplicate membership requests from spamming admins", () => {
   assert.deepEqual(state.clubs[0].requests, [first]);
   assert.equal(visibleState(state, host).notifications.length, 1);
 });
+
+test("Check that withdrawn requests cannot be approved later", () => {
+  const { state, first, host, clubId } = fixture();
+  applyAction(state, first, { type: "join", clubId });
+  applyAction(state, first, { type: "leave", clubId });
+  assert.throws(() => applyAction(state, host, { type: "approve", clubId, userId: first }), /unavailable/);
+  assert.ok(!state.clubs[0].members.includes(first));
+});
