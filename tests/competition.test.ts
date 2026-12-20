@@ -221,3 +221,11 @@ test("Ensure every round robin pair meets exactly once", () => {
   const expected = ids.flatMap((a, index) => ids.slice(index + 1).map((b) => a + "/" + b));
   assert.deepEqual(pairs.sort(), expected.sort());
 });
+
+test("Preserve the generated bracket when an organizer retries", () => {
+  const { act, event } = fixture(4);
+  act("org", "generate");
+  const matches = structuredClone(event().matches);
+  assert.throws(() => act("host", "generate"), /unavailable/);
+  assert.deepEqual(event().matches, matches);
+});
