@@ -159,3 +159,13 @@ test("Check that withdrawn requests cannot be approved later", () => {
   assert.throws(() => applyAction(state, host, { type: "approve", clubId, userId: first }), /unavailable/);
   assert.ok(!state.clubs[0].members.includes(first));
 });
+
+test("Allow a new membership request after an organizer declines", () => {
+  const { state, first, host, clubId } = fixture();
+  const join = { type: "join", clubId };
+  applyAction(state, first, join);
+  applyAction(state, host, { type: "decline", userId: first, clubId });
+  assert.ok(!state.clubs[0].members.includes(first));
+  applyAction(state, first, join);
+  assert.deepEqual(state.clubs[0].requests, [first]);
+});
