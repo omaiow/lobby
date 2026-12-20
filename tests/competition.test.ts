@@ -174,3 +174,10 @@ test("Cover release and reuse of a casual station", () => {
   act("org", "station", station);
   assert.equal(event().stations.length, 1);
 });
+
+test("Limit venue stations to available setups at variable capacity events", () => {
+  const { act, event } = fixture(3, { fixed: false, setups: 1 });
+  act("host", "station", { number: 1 });
+  assert.throws(() => act("host", "station", { number: 2 }), /venue setups/);
+  assert.equal(event().stations.length, 1);
+});
