@@ -179,3 +179,12 @@ test("Verify organizer permissions end when a member leaves voluntarily", () => 
   assert.ok(!club.organizers.includes(first));
   assert.throws(() => applyAction(state, first, input), /Organizer access/);
 });
+
+test("Keep membership removal restricted to the community admin", () => {
+  const { state, first, second, clubId } = fixture();
+  const club = state.clubs[0];
+  club.members.push(first, second);
+  club.organizers.push(first);
+  assert.throws(() => applyAction(state, first, { type: "remove", clubId, userId: second }), /admin/);
+  assert.ok(club.members.includes(second));
+});
