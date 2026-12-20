@@ -1,26 +1,27 @@
-# Lobby handoff
+# Lobby
 
-- [How Lobby works](CODE_GUIDE.md) walks through the screens, a real RSVP, and where to make changes.
-- `fsd/` (local handoff documents): the FSD in Word (full and condensed), the original proposal, and a Markdown export of the full FSD if one was produced.
-- Figma: https://www.figma.com/design/bpRbSe00RjvHacr3arcsHg (Lobby — Wireframes)
-- Spline: the "Lobby" file in your Spline account (not included here; export from Spline if you need the scene file).
+Lobby helps gaming communities organize local and online sessions. Players can find events, RSVP, join a waitlist, and collect stamps in their Passport. Organizers can manage check-ins, assign stations, run brackets, and confirm scores.
 
-- [Profile picture sources](AVATARS.md) for the demo accounts.
+[Open Lobby](https://lobby-puce.vercel.app) and choose **Explore demo** to try it without an account. Demo changes stay in memory and reset on reload. The demo includes a mobile and desktop layout switch. Sign in to save your communities, teams, and sessions with Supabase.
 
-## Local development
+## Run locally
 
 Use Node.js 24 and npm.
 
-```powershell
+```sh
 npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. Run `npm run build` to verify the production build.
+Open [localhost:3000](http://localhost:3000). For signed-in features, follow the [Supabase and Vercel setup](DEPLOY.md).
 
-Select **Explore demo** on the login screen to try the prototype without an account.
-Use **Switch to Web** or **Switch to Mobile** to preview the desktop and phone layouts without losing your place.
-Explore demo keeps its simulated data separate. Sign in to use the Supabase-backed app with persistent clubs, sessions, competitions, friends, teams and stamps. See [deployment and configuration](DEPLOY.md) before signing in. Run `npm test` for the server rules.
+Run `npm test` to check the app rules and `npm run build` to verify the production build.
+
+## Project guide
+
+- [How Lobby works](CODE_GUIDE.md) follows an RSVP from a button click to the database and explains where to edit each feature.
+- [Lobby wireframes](https://www.figma.com/design/bpRbSe00RjvHacr3arcsHg) cover phone and desktop layouts.
+- [Demo avatar credits](AVATARS.md) list the sources for sample profile photos.
 
 ## Game artwork
 
