@@ -22,14 +22,13 @@ import "./live.css";
 
 import { createDemo } from "./demo";
 type Props = { user?: User; layout: "web" | "mobile"; onExit: () => void };
-const date = (n: number) =>
-  new Date(n).toLocaleString("en-PH", {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-const day = (n: number) => new Date(n).toLocaleDateString("sv-SE");
+const date = new Intl.DateTimeFormat("en-PH", {
+  month: "short",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+}).format;
+const day = new Intl.DateTimeFormat("sv-SE").format;
 const message = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
 import { LobbyNav, DiscoverTop } from "./lobby-shell";
 import { LobbyLoading } from "./lobby-loading";
