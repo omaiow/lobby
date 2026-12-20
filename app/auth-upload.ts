@@ -1,11 +1,11 @@
 import { createContext } from "react";
+import { acceptsImage, imageRequirements } from "./media-url";
 import { getSupabase } from "./auth-client";
 
 export async function uploadImage(file: File, square = false) {
   const client = getSupabase();
   if (!client) throw new Error("Connect Supabase first.");
-  if (!["image/jpeg", "image/png"].includes(file.type) || file.size > 5 * 1024 * 1024)
-    throw new Error("Use a JPG or PNG up to 5 MB.");
+  if (!acceptsImage(file)) throw new Error(imageRequirements);
   const bitmap = await createImageBitmap(file);
   const valid = bitmap.width === bitmap.height && bitmap.width >= 512;
   bitmap.close();

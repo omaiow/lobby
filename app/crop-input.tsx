@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ImageCrop } from "./image-crop";
+import { acceptedImageTypes, acceptsImage, imageRequirements } from "./media-url";
 import "./crop-input.css";
 
 export function CropInput({ name }: { name: "logo" | "art" | "photo" }) {
@@ -24,16 +25,12 @@ export function CropInput({ name }: { name: "logo" | "art" | "photo" }) {
         ref={input}
         name={name}
         type="file"
-        accept="image/png,image/jpeg"
+        accept={acceptedImageTypes.join(",")}
         onChange={(e) => {
           const file = e.currentTarget.files?.[0];
           if (!file) return;
           finish();
-          if (
-            !["image/png", "image/jpeg"].includes(file.type) ||
-            file.size > 5242880
-          )
-            return finish(undefined, "Use a JPG or PNG up to 5 MB.");
+          if (!acceptsImage(file)) return finish(undefined, imageRequirements);
           setSource(file);
         }}
       />

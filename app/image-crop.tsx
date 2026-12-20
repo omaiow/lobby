@@ -3,6 +3,7 @@
 // Adapted from Kibo UI Image Crop (https://www.kibo-ui.com/r/image-crop.json).
 // Keep Lobby's native dialog controls, file format and source-resolution stamp limits.
 import { useEffect, useRef, useState, type SyntheticEvent } from "react";
+import { acceptsImage } from "./media-url";
 import ReactCrop, {
   centerCrop,
   makeAspectCrop,
@@ -119,7 +120,7 @@ export function ImageCrop({
     canvas.toBlob(
       (blob) => {
         if (!imgRef.current) return;
-        if (!blob || blob.size > 5242880) {
+        if (!blob || !acceptsImage(blob)) {
           setSaving(false);
           setError("Could not save the crop. Try a smaller image.");
           return;

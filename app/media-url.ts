@@ -1,3 +1,11 @@
+export const maxImageBytes = 5 * 1024 * 1024;
+export const acceptedImageTypes = ["image/jpeg", "image/png"];
+export const imageRequirements = "Use a JPG or PNG up to 5 MB.";
+
+export function acceptsImage(file: Pick<File, "type" | "size">) {
+  return acceptedImageTypes.includes(file.type) && file.size > 0 && file.size <= maxImageBytes;
+}
+
 export function validImage(url: string) {
   if (
     typeof window !== "undefined" &&
