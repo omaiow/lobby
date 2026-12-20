@@ -118,3 +118,11 @@ test("Reject reciprocal friend requests while an invitation is pending", () => {
   assert.throws(() => act(2, "request", { player: "1" }), /pending/);
   assert.equal(state.social.friends.length, 1);
 });
+
+test("Allow senders to retract requests before acceptance", () => {
+  const { state, act } = fixture();
+  act(1, "request", { player: "2" });
+  act(1, "remove", { player: "2" });
+  assert.deepEqual(state.social.friends, []);
+  assert.throws(() => act(2, "accept", { player: "1" }), /unavailable/);
+});
