@@ -83,3 +83,8 @@
 [data-layout="mobile"] .ls-social .web-heading-actions .prototype-search {
   width: 100%;
 }
+
+/* Preserve the heading gap regardless of when the live styles load. */
+.live .ls-social .web-heading p {
+  margin-top: 4px;
+}

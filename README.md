@@ -1,6 +1,6 @@
 # Lobby handoff
 
-- `AGENTS.md`: project context for Codex.
+- [How Lobby works](CODE_GUIDE.md) walks through the screens, a real RSVP, and where to make changes.
 - `fsd/` (local handoff documents): the FSD in Word (full and condensed), the original proposal, and a Markdown export of the full FSD if one was produced.
 - Figma: https://www.figma.com/design/bpRbSe00RjvHacr3arcsHg (Lobby — Wireframes)
 - Spline: the "Lobby" file in your Spline account (not included here; export from Spline if you need the scene file).

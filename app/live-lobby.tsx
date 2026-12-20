@@ -1,9 +1,8 @@
 ﻿"use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useContext, useEffect, useRef, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { getSupabase } from "./auth-client";
-import { useContext } from "react";
 import { ImageUploader, uploadImage as uploadToStorage } from "./auth-upload";
 import { games, gameLabel, gameArt, gameBanners } from "./catalog";
 import { LiveCompetition } from "./live-competition";
@@ -96,10 +95,15 @@ function useLobby(demo?: ReturnType<typeof createDemo>) {
     [request],
   );
   useEffect(() => {
+    function refreshVisible() {
+      if (!document.hidden) void refresh();
+    }
     if (demo) {
-      const timer = setInterval(refresh, 30000);
+      const timer = setInterval(refreshVisible, 30000);
+      document.addEventListener("visibilitychange", refreshVisible);
       return () => {
         clearInterval(timer);
+        document.removeEventListener("visibilitychange", refreshVisible);
         demo.dispose();
       };
     }
@@ -125,12 +129,12 @@ function useLobby(demo?: ReturnType<typeof createDemo>) {
       if (!stopped) timer = setTimeout(poll, location.hash.startsWith("#Session/") ? 1500 : 7000);
     }
     void poll();
-    document.addEventListener("visibilitychange", refresh);
+    document.addEventListener("visibilitychange", refreshVisible);
     return () => {
       stopped = true;
       if (channel) void client?.removeChannel(channel);
       clearTimeout(timer);
-      document.removeEventListener("visibilitychange", refresh);
+      document.removeEventListener("visibilitychange", refreshVisible);
     };
   }, [refresh, demo]);
   const send = useCallback(

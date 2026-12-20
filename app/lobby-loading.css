@@ -8,42 +8,39 @@
   text-align: center;
   color: var(--ink);
 }
+.load-lockup {
+  display: flex;
+  align-items: center;
+  gap: 0.22em;
+  font: 700 clamp(44px, 15vw, 80px)/1 var(--wordmark);
+}
 .load-print {
-  transform: rotate(-9deg);
-  margin-bottom: 20px;
+  transform: rotate(-8deg);
 }
 .load-print svg {
   display: block;
-  width: clamp(76px, 12svh, 112px);
+  width: 0.95em;
   height: auto;
 }
 .load-brand {
-  font: 700 clamp(50px, 8svh, 72px)/1 var(--wordmark);
   letter-spacing: -0.04em;
 }
 .lobby-loading p {
-  margin: 16px 0 0;
-  color: var(--ink);
-  font-weight: 500;
-  font-size: 16px;
+  margin: 20px 0 0;
+  color: var(--muted);
+  font-size: 15px;
   line-height: 1.5;
 }
-.load-track {
-  margin-top: 28px;
-  width: 148px;
-  height: 4px;
-  border-radius: 8px;
-  background: var(--line-strong);
-  overflow: hidden;
+.load-dots {
+  display: inline-flex;
+  gap: 3px;
+  margin-inline-start: 4px;
 }
-.load-track::before {
-  content: "";
-  display: block;
-  height: 100%;
-  width: 40%;
-  margin: auto;
+.load-dots span {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
   background: var(--primary);
-  border-radius: inherit;
 }
 .load-recovery {
   width: min(100%, 320px);
@@ -58,53 +55,25 @@
 }
 .load-recovery p {
   margin: 0 0 10px;
+  color: var(--ink);
 }
 .load-recovery .secondary {
   min-height: 44px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .lobby-loading[data-failed="false"] .load-print {
-    animation: load-press 1.6s ease-in-out 3;
+  .load-dots span {
+    animation: load-pulse 1.5s ease-in-out infinite;
   }
-  .load-track::before {
-    animation: load-shift 1.35s ease-in-out infinite alternate;
+  .load-dots span:nth-child(2) {
+    animation-delay: -1.32s;
   }
-}
-@keyframes load-press {
-  0%,
-  60%,
-  100% {
-    transform: rotate(-9deg);
-  }
-  25% {
-    transform: translateY(-7px) rotate(3deg);
-  }
-  42% {
-    transform: translateY(1px) rotate(-10deg) scale(0.96);
+  .load-dots span:nth-child(3) {
+    animation-delay: -1.14s;
   }
 }
-@keyframes load-shift {
-  from {
-    transform: translateX(-75%);
-  }
-  to {
-    transform: translateX(75%);
-  }
-}
-@media (min-width: 1024px) and (min-height: 650px) {
-  .lobby-loading .load-print svg {
-    width: 148px;
-  }
-  .lobby-loading .load-brand {
-    font-size: 88px;
-  }
-  .lobby-loading p {
-    font-size: 18px;
-  }
-  .lobby-loading .load-track {
-    width: 210px;
-    height: 5px;
-  }
+@keyframes load-pulse {
+  0%, 65%, 100% { opacity: 0.32; }
+  32% { opacity: 1; }
 }
 .lobby-loading :is(h1, p):focus {
   outline: none;

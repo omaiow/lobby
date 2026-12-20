@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { memo, useEffect, useRef, useState, type PointerEvent } from "react";
 
 import { fighters } from "./fighters";
 
@@ -70,7 +70,7 @@ export function stampArtwork(art: string, title: string) {
   return { src: `/lobby/${file}`, style: { objectPosition } };
 }
 
-export function Stamp({ title, date, art }: (typeof stamps)[number]) {
+export const Stamp = memo(function Stamp({ title, date, art }: (typeof stamps)[number]) {
   const [pressed, setPressed] = useState(false);
   const stamp = useRef<HTMLButtonElement>(null);
   const face = useRef<HTMLSpanElement>(null);
@@ -210,4 +210,4 @@ export function Stamp({ title, date, art }: (typeof stamps)[number]) {
       <span ref={backing} className="stamp-fold" aria-hidden="true" />
     </button>
   );
-}
+});

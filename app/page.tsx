@@ -4,13 +4,17 @@ import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react
 import type { Session } from "@supabase/supabase-js";
 import { finishAuthRedirect, getSupabase } from "./auth-client";
 import { LobbyLoading } from "./lobby-loading";
-import { LiveLobby } from "./live-lobby";
+import dynamic from "next/dynamic";
 import "./auth.css";
 import "./mobile-event-frames.css";
 import "./mobile-social-frames.css";
 import "./motion.css";
 import { Stamp, stamps, stampHistory } from "./stamp";
 import "./web-frames.css";
+
+const LiveLobby = dynamic(() => import("./live-lobby").then((module) => module.LiveLobby), {
+  loading: () => <LobbyLoading />,
+});
 
 type Layout = "mobile" | "web";
 const desktopQuery = "(min-width: 1024px)";
