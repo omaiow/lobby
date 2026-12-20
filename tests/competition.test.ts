@@ -208,3 +208,8 @@ test("Reject stale bracket seeds after the check-in list changes", () => {
   act("org", "generate", { seeds: ids.slice(1) });
   assert.equal(event().matches.length, 1);
 });
+
+test("Require three distinct players for a round robin", () => {
+  const { act } = fixture(2, { format: "Round robin" });
+  assert.throws(() => act("org", "generate"), /more players/);
+});
