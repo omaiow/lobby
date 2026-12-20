@@ -408,6 +408,7 @@ function Browse({ state, uid, mine, web }: LiveProps & { mine: boolean; web: boo
   const [allClubs, expandClubs] = useState(false);
   const [filters, toggleFilters] = useState(false);
   const format = game === "Online" || game === "In-person";
+  const now = Date.now();
   const clubNames = new Map(state.clubs.map((club) => [club.id, club.name]));
   const searchTerm = fold(q.trim());
   const locationTerm = fold(place.trim());
@@ -420,7 +421,7 @@ function Browse({ state, uid, mine, web }: LiveProps & { mine: boolean; web: boo
   const list = state.sessions
     .filter(
       (s) =>
-        (mine || (past ? s.end <= Date.now() : s.end > Date.now())) &&
+        (mine || (past ? s.end <= now : s.end > now)) &&
         (!game || (format ? s.online === (game === "Online") : s.game === game)) &&
         (!when || day(s.start) === when) &&
         (!mine || isOrganizer(state, uid, s) || s.rsvps.some((r) => r.userId === uid)) &&
@@ -439,7 +440,7 @@ function Browse({ state, uid, mine, web }: LiveProps & { mine: boolean; web: boo
   if (!mine) {
     const me = state.profiles[uid];
     const next = state.sessions
-      .filter((s) => s.end > Date.now() && s.rsvps.some((r) => r.status === "going" && r.userId === uid))
+      .filter((s) => s.end > now && s.rsvps.some((r) => r.status === "going" && r.userId === uid))
       .sort((a, b) => a.start - b.start)[0];
     const unread = state.notifications.filter((n) => !n.read).length;
     const filtered = Boolean(searchTerm || locationTerm || when || game || past);
@@ -661,7 +662,6 @@ function Browse({ state, uid, mine, web }: LiveProps & { mine: boolean; web: boo
       </>
     );
   }
-  const now = Date.now();
   const current = list.filter((s) => s.end > now);
   const hosting = current.filter((s) => isOrganizer(state, uid, s));
   const attending = current.filter((s) => s.rsvps.some((r) => r.userId === uid));
