@@ -1156,7 +1156,7 @@ function CreateSession({ state, uid, clubId, send, busy }: LiveProps & { clubId:
       </div>
       <label>
         Entry fee (₱) · paid outside Lobby
-        <input type="number" name="fee" defaultValue={0} min={0} step=".01" required />
+        <input type="number" name="fee" defaultValue={0} min={0} max={1000000} step="0.01" inputMode="decimal" required />
       </label>
       {!teams && (
         <label>
