@@ -247,7 +247,7 @@ export function LiveSocial({ state, uid, send, busy, session, view, playerId }: 
         </label>
         <label>
           Tag
-          <input required name="tag" pattern="[A-Za-z]{2,4}" placeholder="2–4 letters" />
+          <input required name="tag" maxLength={4} autoCapitalize="characters" spellCheck={false} pattern="[A-Za-z]{2,4}" placeholder="2–4 letters" />
         </label>
         <label>
           Game
