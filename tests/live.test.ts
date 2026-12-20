@@ -188,3 +188,11 @@ test("Keep membership removal restricted to the community admin", () => {
   assert.throws(() => applyAction(state, first, { type: "remove", clubId, userId: second }), /admin/);
   assert.ok(club.members.includes(second));
 });
+
+test("Limit community announcements to current members", () => {
+  const { state, first, second, host, clubId } = fixture();
+  state.clubs[0].members.push(first);
+  applyAction(state, host, { type: "announce", clubId, message: "Doors at six" });
+  assert.match(visibleState(state, first).notifications[0].text, /Doors at six/);
+  assert.deepEqual(visibleState(state, second).notifications, []);
+});
