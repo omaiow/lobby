@@ -80,9 +80,10 @@ function updateAttendance(state: LiveState, s: LiveSession) {
 export function applyAction(state: LiveState, uid: string, a: LiveAction, codes?:StampCodes): unknown {
   if (a.type === "profile") {
     const input = profile.parse(a);
+    const name = normalized(input.name);
     check(
       !Object.values(state.profiles).some(
-        (p) => p.id !== uid && normalized(p.name) === normalized(input.name),
+        (p) => p.id !== uid && normalized(p.name) === name,
       ),
       "That display name is taken.",
     );

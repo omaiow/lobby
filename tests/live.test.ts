@@ -97,3 +97,13 @@ test("pledges expand capacity, bad input fails and confirmed check-ins cannot ca
   applyAction(state, host, { type: "comp:check", sessionId: s.id, userId: first, value: true });
   assert.throws(() => applyAction(state, first, { type: "cancel", sessionId: s.id }));
 });
+
+test("Normalize display names once before checking profile collisions", () => {
+  const { state, first } = fixture();
+  const profile = state.profiles[first];
+  assert.throws(
+    () => applyAction(state, first, { ...profile, type: "profile", name: "Ｐlayer0" }),
+    /name is taken/,
+  );
+  assert.equal(state.profiles[first], profile);
+});
