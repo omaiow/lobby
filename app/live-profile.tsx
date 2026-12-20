@@ -140,6 +140,8 @@ function ProfileForm({
           {gameLabel(g)} ID · optional, visible to players
           <input
             maxLength={32}
+            autoCapitalize="none"
+            spellCheck={false}
             value={handles[g] || ""}
             onChange={(e) => setHandles({ ...handles, [g]: e.target.value })}
           />
