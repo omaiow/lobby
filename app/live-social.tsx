@@ -54,6 +54,7 @@ export function LiveSocial({ state, uid, send, busy, session, view, playerId }: 
     const button = (type: string, label: string) => (
       <button
         className={type === "accept" || type === "request" ? "primary" : ""}
+        aria-label={label + ": " + name(id)}
         onClick={() => act(type, { player: id })}
       >
         {label}
@@ -554,7 +555,14 @@ function SeriesRoom({ room, session, state, uid, act }: EventProps & { room: Roo
                 >
                   <label>
                     Party code
-                    <input name="code" required maxLength={48} />
+                    <input
+                      name="code"
+                      required
+                      maxLength={48}
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      autoComplete="off"
+                    />
                   </label>
                   <button>Share with match players</button>
                 </form>
