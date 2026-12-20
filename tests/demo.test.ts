@@ -43,3 +43,10 @@ test("Verify that removing a demo member also revokes organizer access", () => {
   assert.ok(!club.members.includes("kai"));
   assert.ok(!club.organizers.includes("kai"));
 });
+
+test("Check that failed demo actions leave the visible snapshot intact", () => {
+  const demo = createDemo();
+  const before = demo.view();
+  assert.throws(() => demo.update({ type: "leave", clubId: "club0" }), /admin/);
+  assert.deepEqual(demo.view(), before);
+});
