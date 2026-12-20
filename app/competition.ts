@@ -140,30 +140,35 @@ function updateRatings(c: CompetitionState, s: LiveSession, m: Match) {
 }
 
 export type StampCodes = {
- sign: (sessionId:string,expires:number)=>string;
- verify: (sessionId:string,token:unknown)=>void;
+  sign: (sessionId: string, expires: number) => string;
+  verify: (sessionId: string, token: unknown) => void;
 };
-export function applyCompetition(state: LiveState, uid: string, action: LiveAction,codes?:StampCodes): unknown {
+
+export function applyCompetition(
+  state: LiveState,
+  uid: string,
+  action: LiveAction,
+  codes?: StampCodes,
+): unknown {
   const session = state.sessions.find((s) => s.id === action.sessionId);
   requireThat(session, "Session not found.");
   const c = getCompetition(state);
   const organizer = isOrganizer(state, uid, session);
   const type = action.type;
   if (type === "comp:claim" || type === "comp:qr") {
-    requireThat(codes,"Stamp service unavailable.");
-    const {sign,verify}=codes;
+    requireThat(codes, "Stamp service unavailable.");
     const now = Date.now();
     requireThat(
       session.stamp && now >= session.start && now < claimClose(session),
       "The stamp window is closed.",
     );
     if (type === "comp:claim") {
-      verify(session.id, action.token);
+      codes.verify(session.id, action.token);
       requireThat(issue(state, session, uid, "scan"), "This stamp is already in your Passport.");
       return { collected: true };
     }
     requireThat(organizer, "Only organizers can display stamp codes.");
-    return { token: sign(session.id, Math.min(now + 30000, claimClose(session))) };
+    return { token: codes.sign(session.id, Math.min(now + 30000, claimClose(session))) };
   }
   const event: Competition = (c.events[session.id] ??= { stations: [], matches: [], log: [] });
   if (session.online)

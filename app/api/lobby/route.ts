@@ -54,7 +54,7 @@ async function handle(req: Request) {
     let result: unknown;
     if (action) {
       try {
-        result = applyAction(state, user.id, action,serverCodes);
+        result = applyAction(state, user.id, action, serverCodes);
       } catch (e) {
         const message =
           e instanceof z.ZodError

@@ -77,7 +77,12 @@ function updateAttendance(state: LiveState, s: LiveSession) {
   }
 }
 
-export function applyAction(state: LiveState, uid: string, a: LiveAction, codes?:StampCodes): unknown {
+export function applyAction(
+  state: LiveState,
+  uid: string,
+  a: LiveAction,
+  codes?: StampCodes,
+): unknown {
   if (a.type === "profile") {
     const input = profile.parse(a);
     const name = normalized(input.name);
@@ -92,7 +97,7 @@ export function applyAction(state: LiveState, uid: string, a: LiveAction, codes?
   }
   const me = state.profiles[uid];
   check(me, "Finish your profile first.");
-  if (a.type.startsWith("comp:")) return applyCompetition(state, uid, a,codes);
+  if (a.type.startsWith("comp:")) return applyCompetition(state, uid, a, codes);
   if (a.type.startsWith("social.")) return applySocial(state, uid, a);
   if (a.type === "read") {
     for (const n of state.notifications) if (n.userId === uid) n.read = true;

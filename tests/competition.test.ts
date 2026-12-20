@@ -1,5 +1,5 @@
-import {serverCodes} from "../app/server-codes";
-﻿import { test } from "node:test";
+import { serverCodes } from "../app/server-codes";
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import { applyCompetition, settleCompetition, redactCompetition } from "../app/competition";
 import type { LiveState, LiveSession } from "../app/live-types";
@@ -48,7 +48,7 @@ function fixture(count = 3, overrides: Partial<LiveSession> = {}) {
     ],
   };
   function act(uid: string, type: string, data: Record<string, unknown> = {}) {
-    return applyCompetition(state, uid, { type: "comp:" + type, sessionId: "weekly", ...data },serverCodes);
+    return applyCompetition(state, uid, { type: "comp:" + type, sessionId: "weekly", ...data }, serverCodes);
   }
   const event = () => state.competition!.events.weekly;
   return { state, session, act, event, ids };
@@ -79,7 +79,7 @@ test("rotating QR is bound to a session, expires in 30s and grants a stamp once"
   assert.throws(() => act("fan", "claim", { token: token + "x" }), /session/);
   state.sessions.push({ ...session, id: "other", stamp: true, rsvps: [] });
   assert.throws(
-    () => applyCompetition(state, "fan", { type: "comp:claim", sessionId: "other", token },serverCodes),
+    () => applyCompetition(state, "fan", { type: "comp:claim", sessionId: "other", token }, serverCodes),
     /session/,
   );
   act("p1", "claim", { token });
