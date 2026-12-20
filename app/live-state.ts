@@ -64,14 +64,19 @@ export function emptyState(): LiveState {
 const normalized = (value: string) => value.normalize("NFKC").toLowerCase();
 
 function updateAttendance(state: LiveState, s: LiveSession) {
-  const going = s.rsvps.filter((r) => r.status === "going");
-  // A cancellation never demotes an existing attendee.
-  if (!s.fixed) s.capacity = (s.setups + s.rsvps.filter((r) => r.setup).length) * s.ratio;
+  let confirmed = 0;
+  let pledged = 0;
+  for (const entry of s.rsvps) {
+    if (entry.status === "going") confirmed++;
+    if (entry.setup) pledged++;
+  }
+  // Losing a setup must not displace an already confirmed player.
+  if (!s.fixed) s.capacity = (s.setups + pledged) * s.ratio;
   for (const r of s.rsvps) {
-    if (going.length >= s.capacity) break;
+    if (confirmed >= s.capacity) break;
     if (r.status === "waitlist") {
       r.status = "going";
-      going.push(r);
+      confirmed++;
       notify(state, r.userId, "A spot opened up. You’re going to " + s.name, s.id);
     }
   }
