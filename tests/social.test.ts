@@ -144,3 +144,13 @@ test("Check friendship removal preserves unrelated connections", () => {
   act(2, "remove", { player: "0" });
   assert.deepEqual(state.social.friends, [{ from: "0", to: "1", accepted: true }]);
 });
+
+test("Check normalized team tag uniqueness within each game", () => {
+  const { state, act } = fixture();
+  const input = { game: "Valorant", name: "Manila", tag: " mn " };
+  act(0, "create", input);
+  assert.equal(state.social.teams[0].tag, "MN");
+  assert.throws(() => act(1, "create", { ...input, tag: "MN" }), /taken/);
+  act(1, "create", { ...input, game: "Counter-Strike 2" });
+  assert.equal(state.social.teams.length, 2);
+});
