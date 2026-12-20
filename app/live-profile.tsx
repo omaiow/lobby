@@ -498,7 +498,7 @@ export function LiveRankings({ state, uid, openPlayer }: Props) {
               })}
             </tbody>
           </table>
-          {!rows.length && <p>No ranked players yet.</p>}
+          {!rows.length && <p className="empty-note">No ranked players yet.</p>}
         </section>
         <section className="panel stack">
           <h2>Head-to-head</h2>

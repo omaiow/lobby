@@ -76,3 +76,111 @@
     translate: 0 0;
   }
 }
+
+/* Keep dates readable even in narrow columns of the desktop layout. */
+.signed-shell .live .row > label:has(input[type="datetime-local"]) {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.signed-shell .live .ls-social .ls-player {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.signed-shell .live .ls-social .ls-player:has(> button:nth-child(3)) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.signed-shell .ls-player:has(> button:nth-child(3)) .web-person-row {
+  grid-column: 1 / -1;
+}
+
+.signed-shell .live .ls-social button.web-person-row {
+  justify-content: flex-start;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.signed-shell .live .ls-social .ls-player > button:not(.web-person-row) {
+  width: auto;
+  min-height: 44px;
+  font-size: 14px;
+}
+
+.signed-shell .ls-player + .ls-player {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+
+.signed-shell .live .empty-note {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+  padding-block: 12px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.signed-shell .live progress {
+  appearance: none;
+  background: var(--line);
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.signed-shell progress::-webkit-progress-bar { background: var(--line); }
+.signed-shell progress::-webkit-progress-value { background: var(--primary); border-radius: 8px; }
+.signed-shell progress::-moz-progress-bar { background: var(--primary); border-radius: 8px; }
+
+.lobby-preview :is(.login-form, .live) :is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"]):focus-visible {
+  outline-offset: 1px;
+  border-color: var(--primary);
+}
+
+.lobby-preview :is(input, textarea)::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.lobby-preview :is(input, textarea) { caret-color: var(--primary); }
+.lobby-preview :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--primary); }
+.lobby-preview ::selection { color: var(--surface); background: var(--primary); }
+
+.signed-shell .community-row > img {
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.signed-shell .live summary {
+  cursor: pointer;
+  padding-block: 8px;
+  overflow-wrap: anywhere;
+}
+
+.signed-shell .live details[open] > summary {
+  color: var(--primary);
+  margin-bottom: 8px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .signed-shell .live summary:hover { color: var(--primary); }
+  .lobby-preview :is(.secondary, .live-subtabs button[aria-pressed="false"]):enabled:hover {
+    background-color: var(--warm-light);
+    border-color: var(--hover-line);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lobby-preview :is(.login-form, .live) :is(input, textarea, select, summary) {
+    transition: border-color 150ms ease-out, color 150ms ease-out;
+  }
+  .signed-shell progress::-webkit-progress-value { transition: width 240ms ease-out; }
+}
+
+.signed-shell .ls-player .web-person-row > img {
+  margin-inline-start: 0;
+  flex-shrink: 0;
+  object-fit: cover;
+}

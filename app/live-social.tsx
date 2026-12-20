@@ -283,7 +283,7 @@ export function LiveSocial({ state, uid, send, busy, session, view, playerId }: 
             <div>
               <h1>Teams</h1>
               <p>
-                {mine.length} teams · {invitations.length} invitations
+                {mine.length} {mine.length === 1 ? "team" : "teams"} · {invitations.length} {invitations.length === 1 ? "invitation" : "invitations"}
               </p>
             </div>
           </header>
@@ -317,7 +317,7 @@ export function LiveSocial({ state, uid, send, busy, session, view, playerId }: 
             <div>
               <h1>Friends</h1>
               <p>
-                {friends(uid).length} friends · {mine.length} teams · {requests.length} requests
+                {friends(uid).length} {friends(uid).length === 1 ? "friend" : "friends"} · {mine.length} {mine.length === 1 ? "team" : "teams"} · {requests.length} {requests.length === 1 ? "request" : "requests"}
               </p>
             </div>
             <div className="web-heading-actions">
@@ -343,7 +343,7 @@ export function LiveSocial({ state, uid, send, busy, session, view, playerId }: 
               <section className="web-card stack">
                 <h3>Requests · {requests.length}</h3>
                 {requests.map((f) => player(f.from))}
-                {!requests.length && <p>No pending requests.</p>}
+                {!requests.length && <p className="empty-note">No pending requests.</p>}
               </section>
               <section className="web-card stack">{history(uid)}</section>
             </aside>

@@ -250,7 +250,7 @@ export function LiveLobby({ user, layout, onExit }: Props) {
                 Mark all read
               </button>
             </div>
-            {!state.notifications.length && <p>No notifications yet.</p>}
+            {!state.notifications.length && <p className="empty-note">No notifications yet.</p>}
             {state.notifications.map((n) => (
               <article className="panel stack" key={n.id}>
                 <small>
@@ -371,7 +371,7 @@ export function LiveLobby({ user, layout, onExit }: Props) {
 }
 
 function Cards({ state, list }: { state: LiveState; list: LiveSession[] }) {
-  if (!list.length) return <p className="muted">No sessions here yet.</p>;
+  if (!list.length) return <p className="empty-note">No sessions here yet.</p>;
   return (
     <div className="live-cards">
       {list.map((s) => (
@@ -804,7 +804,7 @@ function Browse({ state, uid, mine, web }: LiveProps & { mine: boolean; web: boo
         </button>
       ))}
       <h2>Past</h2>
-      {!previous.length && <p>No past sessions yet.</p>}
+      {!previous.length && <p className="empty-note">No past sessions yet.</p>}
       {previous.map((s) => (
         <button key={s.id} className="social-plain social-row" onClick={() => go("Session", s.id)}>
           <span className="social-person-copy">

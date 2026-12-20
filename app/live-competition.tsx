@@ -205,7 +205,7 @@ export function LiveCompetition(props: Props) {
       {!session.online && (
         <section id="tool-stations" className="panel stack">
           <h3>Station board · {available.length} free</h3>
-          {!stations.length && <p>No stations yet.</p>}
+          {!stations.length && <p className="empty-note">No stations yet.</p>}
           {stations.map((st) => {
             const m = matches.find((m) => m.id === st.match);
             const data = { number: st.number, matchId: st.match };
