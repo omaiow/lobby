@@ -200,3 +200,11 @@ test("Protect checked-in setup owners until their station is removed", () => {
   act("org", "check", checkout);
   assert.equal(session.rsvps[0].checkedIn, false);
 });
+
+test("Reject stale bracket seeds after the check-in list changes", () => {
+  const { act, ids, event } = fixture();
+  act("org", "check", { userId: ids[0], value: false });
+  assert.throws(() => act("org", "generate", { seeds: ids }), /Refresh/);
+  act("org", "generate", { seeds: ids.slice(1) });
+  assert.equal(event().matches.length, 1);
+});
