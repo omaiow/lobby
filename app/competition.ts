@@ -256,10 +256,16 @@ export function applyCompetition(state: LiveState, uid: string, action: LiveActi
       const players = session.rsvps
         .filter((r) => r.checkedIn && r.status === "going")
         .map((r) => r.userId);
-      const rating = (id: string) =>
-        c.ratings.find((r) => r.userId === id && r.game === session.game && r.clubId === session.clubId)
-          ?.rating ?? 1500;
-      const seeds = action.seeds ?? players.sort((a, b) => rating(b) - rating(a));
+      let seeds = action.seeds;
+      if (seeds == null) {
+        const ratings = new Map<string, number>();
+        for (const row of c.ratings) {
+          if (row.game === session.game && row.clubId === session.clubId) {
+            ratings.set(row.userId, row.rating);
+          }
+        }
+        seeds = players.sort((a, b) => (ratings.get(b) ?? 1500) - (ratings.get(a) ?? 1500));
+      }
       requireThat(
         Array.isArray(seeds) &&
           seeds.length === players.length &&
