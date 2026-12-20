@@ -408,6 +408,7 @@ function Browse({ state, uid, mine, web }: LiveProps & { mine: boolean; web: boo
   const [allClubs, expandClubs] = useState(false);
   const [filters, toggleFilters] = useState(false);
   const format = game === "Online" || game === "In-person";
+  const clubNames = new Map(state.clubs.map((club) => [club.id, club.name]));
   const searchTerm = fold(q.trim());
   const locationTerm = fold(place.trim());
   const clubs = state.clubs.filter(
@@ -430,7 +431,7 @@ function Browse({ state, uid, mine, web }: LiveProps & { mine: boolean; web: boo
             s.game,
             gameLabel(s.game),
             s.venue,
-            state.clubs.find((c) => c.id === s.clubId)?.name,
+            clubNames.get(s.clubId),
           ].join(" "),
         ).includes(searchTerm),
     )
@@ -526,7 +527,7 @@ function Browse({ state, uid, mine, web }: LiveProps & { mine: boolean; web: boo
                     </span>
                     <span>
                       {icon("pin")}
-                      {state.clubs.find((c) => c.id === s.clubId)?.name} · {s.venue}
+                      {clubNames.get(s.clubId)} · {s.venue}
                     </span>
                     <span className="session-attendance">
                       {icon("friends")}
