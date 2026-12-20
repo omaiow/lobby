@@ -18,9 +18,12 @@ import {
   type LiveAction,
 } from "./live-types";
 import { Stamp } from "./stamp";
+import { createDemo } from "./demo";
+import { LobbyNav, DiscoverTop } from "./lobby-shell";
+import { LobbyLoading } from "./lobby-loading";
+import { CropInput } from "./crop-input";
 import "./live.css";
 
-import { createDemo } from "./demo";
 type Props = { user?: User; layout: "web" | "mobile"; onExit: () => void };
 const date = new Intl.DateTimeFormat("en-PH", {
   month: "short",
@@ -30,9 +33,7 @@ const date = new Intl.DateTimeFormat("en-PH", {
 }).format;
 const day = new Intl.DateTimeFormat("sv-SE").format;
 const message = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
-import { LobbyNav, DiscoverTop } from "./lobby-shell";
-import { LobbyLoading } from "./lobby-loading";
-import { CropInput } from "./crop-input";
+
 function icon(name: string, size = 14) {
   return <img src={"/lobby/ui/" + name + ".svg"} width={size} height={size} alt="" />;
 }

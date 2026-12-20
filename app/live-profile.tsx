@@ -1,11 +1,10 @@
 ﻿"use client";
 
-import { useState, type FormEvent } from "react";
+import { useContext, useState, type FormEvent } from "react";
 import { games, gameArt, gameLabel } from "./catalog";
 import "./live-profile.css";
 import { Stamp } from "./stamp";
 import { CropInput } from "./crop-input";
-import { useContext } from "react";
 import { ImageUploader } from "./auth-upload";
 import type { LiveProps, LiveState, Profile } from "./live-types";
 
@@ -143,7 +142,7 @@ function ProfileForm({
             autoCapitalize="none"
             spellCheck={false}
             value={handles[g] || ""}
-            onChange={(e) => setHandles({ ...handles, [g]: e.target.value })}
+            onChange={(e) => setHandles({ ...handles, [g]: e.currentTarget.value })}
           />
         </label>
       ))}
