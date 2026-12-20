@@ -21,6 +21,7 @@ import { Stamp } from "./stamp";
 import { createDemo } from "./demo";
 import { LobbyNav, DiscoverTop } from "./lobby-shell";
 import { LobbyLoading } from "./lobby-loading";
+import { GamePicker } from "./game-picker";
 import { CropInput } from "./crop-input";
 import "./live.css";
 
@@ -857,6 +858,7 @@ function Browse({ state, uid, mine, web }: LiveProps & { mine: boolean; web: boo
 }
 
 function CreateClub({ send, busy }: LiveProps) {
+  const [selected, setSelected] = useState<string[]>([]);
   const uploadImage = useContext(ImageUploader);
   const [error, setError] = useState(""),
     [saving, save] = useState(false);
@@ -873,7 +875,7 @@ function CreateClub({ send, busy }: LiveProps) {
         location: f.get("location"),
         description: f.get("description"),
         approval: f.has("approval"),
-        games: f.getAll("game"),
+        games: selected,
         logo: logo.size ? await uploadImage(logo) : "",
       });
       go("Club", id);
@@ -902,23 +904,13 @@ function CreateClub({ send, busy }: LiveProps) {
         Logo
         <CropInput name="logo" />
       </label>
-      <fieldset>
-        <legend>Games · choose at least one</legend>
-        <div className="row">
-          {games.map((g) => (
-            <label key={g}>
-              <input type="checkbox" name="game" value={g} />
-              {gameLabel(g)}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <GamePicker label="Choose community games" selected={selected} onChange={setSelected} />
       <label>
         <input name="approval" type="checkbox" />
         Require approval to join
       </label>
       {error && <p role="alert">{error}</p>}
-      <button disabled={busy || saving} className="primary">
+      <button disabled={busy || saving || !selected.length} className="primary">
         Create community
       </button>
     </form>

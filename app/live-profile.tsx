@@ -4,6 +4,7 @@ import { useContext, useState, type FormEvent } from "react";
 import { games, gameArt, gameLabel } from "./catalog";
 import "./live-profile.css";
 import { Stamp } from "./stamp";
+import { GamePicker } from "./game-picker";
 import { CropInput } from "./crop-input";
 import { ImageUploader } from "./auth-upload";
 import type { LiveProps, LiveState, Profile } from "./live-types";
@@ -117,23 +118,7 @@ function ProfileForm({
         Profile photo · JPG or PNG up to 5 MB
         <CropInput name="photo" />
       </label>
-      <strong>Choose your main games</strong>
-      <div className="row" style={{ flexWrap: "wrap" }}>
-        {games.map((g) => {
-          const active = selected.includes(g);
-          return (
-            <button
-              key={g}
-              type="button"
-              className={active ? "primary" : ""}
-              aria-pressed={active}
-              onClick={() => setSelected(active ? selected.filter((v) => v !== g) : [...selected, g])}
-            >
-              {gameLabel(g)}
-            </button>
-          );
-        })}
-      </div>
+      <GamePicker label="Choose your main games" selected={selected} onChange={setSelected} />
       {selected.map((g) => (
         <label key={g}>
           {gameLabel(g)} ID · optional, visible to players

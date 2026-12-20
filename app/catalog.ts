@@ -36,3 +36,12 @@ export const gameBanners: Record<string, string> = {
   "Counter-Strike 2": "counter-strike-2-hero.png",
   Valorant: "valorant-hero.png",
 };
+
+function searchKey(value: string) {
+  return value.normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+}
+
+export function matchesGame(game: string, query: string) {
+  const key = searchKey(query);
+  return searchKey(game).includes(key) || searchKey(gameLabel(game)).includes(key);
+}
